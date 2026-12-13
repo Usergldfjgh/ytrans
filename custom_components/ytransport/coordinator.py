@@ -109,6 +109,14 @@ def parse_yandex_stop_html(
 
     if transports:
         for transport in transports:
+            _LOGGER.warning(
+                "YTransport: transport fields: %s",
+                {
+                    key: value
+                    for key, value in transport.items()
+                    if not isinstance(value, (dict, list))
+                },
+            )            
             name = str(transport.get("name", "")).strip()
             if not name:
                 continue
