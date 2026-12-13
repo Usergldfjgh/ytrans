@@ -14,7 +14,7 @@
 ## Что реализовано (2026-10-09)
 
 ### Локальный набор фото-заглушек
-Файлы: `www/yandex_bus_arkhangelsk/photos/` (в HA — `/local/yandex_bus_arkhangelsk/photos/`).
+Файлы: `www/ytransport/photos/` (в HA — `/local/ytransport/photos/`).
 
 | Район/место | Файл | Ключевые слова в названии остановки |
 |---|---|---|
@@ -36,7 +36,7 @@
 
 ### Модуль-маппинг `photos.js`
 Подключается как ресурс типа `module`:
-`/local/yandex_bus_arkhangelsk/photos/photos.js`
+`/local/ytransport/photos/photos.js`
 
 Функции:
 - `ybMatchDistrict(name)` — возвращает `{id, file, label, full}` по названию остановки

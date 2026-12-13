@@ -31,7 +31,7 @@
 ## [1.7.0] - 2026-10-22
 
 ### Added
-- Lovelace-карточка `yandex-bus-card` и встроенные фотографии упакованы внутрь интеграции (`custom_components/yandex_bus_arkhangelsk/www/`).
+- Lovelace-карточка `yandex-bus-card` и встроенные фотографии упакованы внутрь интеграции (`custom_components/ytransport/www/`).
 - Автоматическая регистрация статического пути интеграции и ресурса дашборда Lovelace при инициализации компонента.
 
 ### Fixed

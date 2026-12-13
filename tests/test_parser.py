@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from custom_components.yandex_bus_arkhangelsk.coordinator import (
+from custom_components.ytransport.coordinator import (
     extract_stop_id,
     parse_yandex_stop_html,
 )

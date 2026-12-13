@@ -10,7 +10,7 @@
 #   ./install.sh pi@192.168.0.6 /path/to/config
 #
 # Что делает:
-#   - заливает на Pi: custom_components/yandex_bus_arkhangelsk/ и www/yandex-bus-card.js
+#   - заливает на Pi: custom_components/ytransport/ и www/yandex-bus-card.js
 #   - выполняет на Pi scripts/remote_install.sh (бэкапы, установка, рестарт HA)
 #
 set -euo pipefail
@@ -18,8 +18,8 @@ set -euo pipefail
 HOST="${1:-}"
 HA_CONFIG="${2:-homeassistant}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_INT="$SCRIPT_DIR/custom_components/yandex_bus_arkhangelsk"
-SRC_CARD="$SCRIPT_DIR/custom_components/yandex_bus_arkhangelsk/www/yandex-bus-card.js"
+SRC_INT="$SCRIPT_DIR/custom_components/ytransport"
+SRC_CARD="$SCRIPT_DIR/custom_components/ytransport/www/yandex-bus-card.js"
 REMOTE_SCRIPT="$SCRIPT_DIR/scripts/remote_install.sh"
 VERSION="$(cat "$SCRIPT_DIR/VERSION" 2>/dev/null || echo unknown)"
 

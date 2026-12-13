@@ -77,14 +77,18 @@ class YandexBusRouteSensor(CoordinatorEntity, SensorEntity):
         self._attr_name = f"{name} — Автобус {self.route}"
         self._attr_icon = "mdi:bus"
 
+
     @property
     def native_value(self) -> str:
         if not self.coordinator.data:
             return "Нет рейсов"
+
         route_info = self.coordinator.data.get("routes_dict", {}).get(self.route)
-        if route_info:
-            return route_info.get("next", "Нет рейсов")
-        return "Нет рейсов"
+        if not route_info:
+            return "Нет рейсов"
+
+        return route_info.get("next") or "Нет ближайших рейсов"
+
 
     @property
     def extra_state_attributes(self) -> dict:

@@ -1,6 +1,6 @@
 """Офлайн-стабы зависимостей Home Assistant для юнит-тестов.
 
-Пакет `custom_components/yandex_bus_arkhangelsk` импортирует `homeassistant`
+Пакет `custom_components/ytransport` импортирует `homeassistant`
 в `__init__.py` и `coordinator.py`. Чтобы исполняемый срез чистых функций
 (`extract_stop_id`, `parse_yandex_stop_html`) тестировался без установленного
 HA и без сети, подставляем лёгкие заглушки в `sys.modules` до импорта тестов.

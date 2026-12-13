@@ -1,10 +1,12 @@
-﻿"""DataUpdateCoordinator for YTransport."""
+﻿
+"""DataUpdateCoordinator for YTransport."""
+
 import asyncio
 import json
 import logging
 import re
-from urllib.parse import urlparse
 from datetime import timedelta
+from urllib.parse import urlparse
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -28,7 +30,11 @@ def extract_city_slug(raw_input: str) -> str:
     if not raw_input:
         return DEFAULT_CITY_SLUG
 
-    parts = [part for part in urlparse(raw_input).path.split("/") if part]
+    url = raw_input.strip()
+    if "://" not in url:
+        url = f"https://{url}"
+
+    parts = [part for part in urlparse(url).path.split("/") if part]
 
     if "stops" in parts:
         index = parts.index("stops")
@@ -42,13 +48,17 @@ def extract_city_slug(raw_input: str) -> str:
                 return candidate.lower()
 
     return DEFAULT_CITY_SLUG
+
+
 def extract_stop_id(raw_input: str) -> str:
-    """РР·РІР»РµРєР°РµС‚ С‡РёСЃР»РѕРІРѕР№ ID РѕСЃС‚Р°РЅРѕРІРєРё РёР· СЃС‚СЂРѕРєРё РёР»Рё СЃСЃС‹Р»РєРё."""
+    """Extract the numeric stop ID from a string or URL."""
     if not raw_input:
         return ""
+
     match = re.search(r"(\d{6,12})", raw_input)
     if match:
         return match.group(1)
+
     return raw_input.strip()
 
 
@@ -57,76 +67,83 @@ def parse_yandex_stop_html(
     default_name: str,
     city_slug: str = DEFAULT_CITY_SLUG,
 ) -> dict:
-    """РџР°СЂСЃРёРЅРі РґР°РЅРЅС‹С… РїРѕ РѕСЃС‚Р°РЅРѕРІРєРµ РёР· HTML-РєРѕРґР° РЇРЅРґРµРєСЃ.РљР°СЂС‚."""
+    """Parse public transport data from Yandex Maps HTML."""
     parsed_name = default_name
-    title_m = re.search(r"РћСЃС‚Р°РЅРѕРІРєР° [В«\"]([^В»\"]+)[В»\"]", html)
+
+    title_m = re.search(r'Остановка [«"]([^»"]+)[»"]', html)
     if title_m:
         parsed_name = title_m.group(1)
 
     scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.DOTALL)
     transports = None
 
-    for s in scripts:
-        if "BriefSchedule" in s and "transports" in s:
+    def extract(data):
+        if isinstance(data, dict):
+            if "transports" in data and isinstance(data["transports"], list):
+                return data["transports"]
+            for value in data.values():
+                result = extract(value)
+                if result:
+                    return result
+        elif isinstance(data, list):
+            for item in data:
+                result = extract(item)
+                if result:
+                    return result
+        return None
+
+    for script in scripts:
+        if "BriefSchedule" in script and "transports" in script:
             try:
-                data = json.loads(s)
-
-                def extract(d):
-                    if isinstance(d, dict):
-                        if "transports" in d and isinstance(d["transports"], list):
-                            return d["transports"]
-                        for v in d.values():
-                            res = extract(v)
-                            if res:
-                                return res
-                    elif isinstance(d, list):
-                        for item in d:
-                            res = extract(item)
-                            if res:
-                                return res
-                    return None
-
+                data = json.loads(script)
                 transports = extract(data)
                 if transports:
                     break
-            except Exception:
+            except (json.JSONDecodeError, TypeError):
                 continue
 
     routes_dict = {}
     routes_list = []
-    nearest_bus = "РќРµС‚ СЂРµР№СЃРѕРІ"
+    nearest_bus = "Нет рейсов"
     nearest_time = "99:99"
 
     if transports:
-        for t in transports:
-            name = str(t.get("name", "")).strip()
+        for transport in transports:
+            name = str(transport.get("name", "")).strip()
             if not name:
                 continue
-            line_id = str(t.get("lineId", ""))
+
+            line_id = str(transport.get("lineId", ""))
             times = []
 
-            # РџРµСЂРІР°СЏ/РєРѕРЅРµС‡РЅР°СЏ РѕСЃС‚Р°РЅРѕРІРєРё Рё РІСЂРµРјСЏ РѕС‚РїСЂР°РІР»РµРЅРёСЏ РёР· РїРѕС‚РѕРєР° (thread).
             first_stop = None
             last_stop = None
             departure_time = None
             thread_id = None
-            for thread in t.get("threads", []):
+
+            for thread in transport.get("threads", []):
                 essence = thread.get("EssentialStops", []) or []
-                for st in essence:
-                    info = st.get("info", {}) or {}
-                    if st.get("name"):
+
+                for stop in essence:
+                    info = stop.get("info", {}) or {}
+                    if stop.get("name"):
                         if info.get("firstStop"):
-                            first_stop = st.get("name")
+                            first_stop = stop.get("name")
                         if info.get("lastStop"):
-                            last_stop = st.get("name")
+                            last_stop = stop.get("name")
+
+                schedule = thread.get("BriefSchedule", {}) or {}
+
                 if not departure_time:
-                    departure_time = thread.get("BriefSchedule", {}).get("departureTime")
+                    departure_time = schedule.get("departureTime")
                 if not thread_id:
                     thread_id = thread.get("threadId")
-                for ev in thread.get("BriefSchedule", {}).get("Events", []):
-                    time_val = ev.get("Estimated", {}).get("text") or ev.get(
-                        "Scheduled", {}
-                    ).get("text")
+
+                for event in schedule.get("Events", []):
+                    time_val = (
+                        event.get("Estimated", {}).get("text")
+                        or event.get("Scheduled", {}).get("text")
+                    )
                     if time_val and time_val not in times:
                         times.append(time_val)
 
@@ -144,16 +161,25 @@ def parse_yandex_stop_html(
                 "first_stop": first_stop or "",
                 "last_stop": last_stop or "",
                 "departure_time": departure_time or "",
-                "map_url": f"https://yandex.ru/maps/20/{city_slug}/?masstransit%5BlineId%5D={line_id}&l=masstransit",
+                "map_url": (
+                    f"https://yandex.ru/maps/20/{city_slug}/"
+                    f"?masstransit%5BlineId%5D={line_id}&l=masstransit"
+                ),
             }
+
             routes_dict[name] = route_data
             routes_list.append(route_data)
 
             if next_time and next_time < nearest_time:
                 nearest_time = next_time
-                nearest_bus = f"в„–{name} РІ {next_time}"
+                nearest_bus = f"№{name} в {next_time}"
 
-    routes_list.sort(key=lambda x: (1 if not x.get("next") else 0, x.get("next", "")))
+    routes_list.sort(
+        key=lambda item: (
+            1 if not item.get("next") else 0,
+            item.get("next", ""),
+        )
+    )
 
     return {
         "stop_name": parsed_name,
@@ -164,7 +190,7 @@ def parse_yandex_stop_html(
 
 
 class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
-    """РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ РѕРїСЂРѕСЃР° РЇРЅРґРµРєСЃ.РљР°СЂС‚ Р±РµР· Р±Р»РѕРєРёСЂРѕРІРєРё РїРѕС‚РѕРєРѕРІ."""
+    """Coordinate Yandex Maps updates without blocking the event loop."""
 
     def __init__(
         self,
@@ -188,47 +214,57 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
         self._consecutive_failures = 0
 
     async def _async_update_data(self) -> dict:
-        url = f"https://yandex.ru/maps/20/{self.city_slug}/stops/{self.stop_id}/?l=masstransit"
+        url = (
+            f"https://yandex.ru/maps/20/{self.city_slug}/"
+            f"stops/{self.stop_id}/?l=masstransit"
+        )
 
-        # РќРµСЃРєРѕР»СЊРєРѕ РїРѕРїС‹С‚РѕРє СЃ РєРѕСЂРѕС‚РєРёРј РёРЅС‚РµСЂРІР°Р»РѕРј РјРµР¶РґСѓ РЅРёРјРё (СЂРµС‚СЂР°Рё РїСЂРё СЃР±РѕРµ СЃРµС‚Рё).
         last_err: Exception | None = None
+
         for attempt in range(3):
             try:
                 async with asyncio.timeout(12):
                     response = await self.session.get(url, headers=HEADERS)
                     if response.status != 200:
-                        raise UpdateFailed(f"РћС€РёР±РєР° РЇРЅРґРµРєСЃ.РљР°СЂС‚: HTTP {response.status}")
+                        raise UpdateFailed(
+                            f"Yandex Maps HTTP error: {response.status}"
+                        )
                     html = await response.text()
+
             except Exception as err:  # noqa: BLE001
                 last_err = err
                 _LOGGER.warning(
-                    "ytransport: СЃРµС‚РµРІР°СЏ РѕС€РёР±РєР° (РїРѕРїС‹С‚РєР° %s/%s): %s",
-                    attempt + 1, 3, err,
+                    "YTransport: network error (attempt %s/3): %s",
+                    attempt + 1,
+                    err,
                 )
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))
                 continue
 
-            # HTTP 200, РЅРѕ СЃРѕРґРµСЂР¶Р°С‚РµР»СЊРЅРѕ РјСѓСЃРѕСЂ (РєР°РїС‡Р°/СЂРµРґРёСЂРµРєС‚/РїСѓСЃС‚Р°СЏ СЃС‚СЂР°РЅРёС†Р°).
-            if not html or len(html) < 500 or "РЇРЅРґРµРєСЃ" not in html:
-                last_err = ValueError("РџСѓСЃС‚РѕР№ РёР»Рё РЅРµ-СЃРµСЂРІРёСЃРЅС‹Р№ РѕС‚РІРµС‚ РЇРЅРґРµРєСЃ.РљР°СЂС‚")
-                _LOGGER.warning("ytransport: РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅС‹Р№ РѕС‚РІРµС‚ (len=%s)", len(html))
+            if not html or len(html) < 500:
+                last_err = ValueError("Empty or invalid Yandex Maps response")
+                _LOGGER.warning(
+                    "YTransport: suspicious response (len=%s)",
+                    len(html),
+                )
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))
                 continue
 
-            data = parse_yandex_stop_html(html, self.stop_name, self.city_slug)
+            data = parse_yandex_stop_html(
+                html,
+                self.stop_name,
+                self.city_slug,
+            )
 
-            # Р•СЃР»Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ РїСѓСЃС‚Рѕ (0 РјР°СЂС€СЂСѓС‚РѕРІ) вЂ” РІРѕР·РјРѕР¶РЅРѕ, РёР·РјРµРЅРёР»Р°СЃСЊ СЃС‚СЂСѓРєС‚СѓСЂР°
-            # РёР»Рё СЏРЅРґРµРєСЃ РІРµСЂРЅСѓР» РЅРµ С‚Рѕ. РќРµ РїРµСЂРµР·Р°РїРёСЃС‹РІР°РµРј РїРѕСЃР»РµРґРЅРёРµ С…РѕСЂРѕС€РёРµ РґР°РЅРЅС‹Рµ.
             if not data.get("routes"):
                 _LOGGER.warning(
-                    "ytransport: РїР°СЂСЃРµСЂ РІРµСЂРЅСѓР» РїСѓСЃС‚РѕР№ СЃРїРёСЃРѕРє РјР°СЂС€СЂСѓС‚РѕРІ (stop %s)",
+                    "YTransport: parser returned no routes for stop %s",
                     self.stop_id,
                 )
                 if self._last_good:
                     return self._last_good
-                # РќРµС‚ РїРѕСЃР»РµРґРЅРёС… РґР°РЅРЅС‹С… вЂ” РІРµСЂРЅС‘Рј СЃС‚СЂСѓРєС‚СѓСЂСѓ СЃ В«РЅРµС‚ СЂРµР№СЃРѕРІВ», РЅРµ РїР°РґР°РµРј.
                 return data
 
             if data.get("stop_name"):
@@ -240,11 +276,14 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
 
         self._consecutive_failures += 1
         _LOGGER.warning(
-            "ytransport: %s РїРѕРґСЂСЏРґ РЅРµСѓРґР°С‡РЅС‹С… РѕРїСЂРѕСЃРѕРІ (stop %s)",
-            self._consecutive_failures, self.stop_id,
+            "YTransport: %s consecutive update failures (stop %s)",
+            self._consecutive_failures,
+            self.stop_id,
         )
-        # РћС‚РґР°С‘Рј РїРѕСЃР»РµРґРЅРёРµ С…РѕСЂРѕС€РёРµ РґР°РЅРЅС‹Рµ, РµСЃР»Рё Р±С‹Р»Рё вЂ” СЃРµРЅСЃРѕСЂ РЅРµ В«СѓРјРёСЂР°РµС‚В».
+
         if self._last_good:
             return self._last_good
-        raise UpdateFailed(f"РћС€РёР±РєР° Р·Р°РїСЂРѕСЃР° РґР°РЅРЅС‹С… РЇРЅРґРµРєСЃ.РљР°СЂС‚: {last_err}")
 
+        raise UpdateFailed(
+            f"Yandex Maps data request failed: {last_err}"
+        )

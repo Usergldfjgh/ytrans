@@ -15,7 +15,7 @@ TS="$(date +%Y%m%d_%H%M%S)"
 echo "== Целевой конфиг HA: $TARGET =="
 sudo mkdir -p "$TARGET/custom_components" "$TARGET/www"
 
-DEST_INT="$TARGET/custom_components/yandex_bus_arkhangelsk"
+DEST_INT="$TARGET/custom_components/ytransport"
 DEST_CARD="$TARGET/www/yandex-bus-card.js"
 
 # бэкапы архивом ВНЕ custom_components/ (папка вида x.bak_Y в custom_components/
@@ -23,8 +23,8 @@ DEST_CARD="$TARGET/www/yandex-bus-card.js"
 BK="/home/pi/ha_backup_transport_${TS}"
 sudo mkdir -p "$BK"
 if [ -d "$DEST_INT" ]; then
-  sudo tar czf "$BK/yandex_bus_arkhangelsk.tar.gz" -C "$(dirname "$DEST_INT")" yandex_bus_arkhangelsk 2>/dev/null || true
-  echo "бэкап интеграции: $BK/yandex_bus_arkhangelsk.tar.gz"
+  sudo tar czf "$BK/ytransport.tar.gz" -C "$(dirname "$DEST_INT")" ytransport 2>/dev/null || true
+  echo "бэкап интеграции: $BK/ytransport.tar.gz"
 fi
 if [ -f "$DEST_CARD" ]; then
   sudo cp -a "$DEST_CARD" "$BK/yandex-bus-card.js.mine" 2>/dev/null || true
@@ -33,7 +33,7 @@ fi
 
 # 1) интеграция: полная чистая замена
 sudo rm -rf "$DEST_INT"
-sudo cp -r "$SRC/custom_components/yandex_bus_arkhangelsk" "$DEST_INT"
+sudo cp -r "$SRC/custom_components/ytransport" "$DEST_INT"
 sudo find "$DEST_INT" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 # 2) карточка

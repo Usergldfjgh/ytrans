@@ -33,12 +33,12 @@ if [ "$BRANCH" != "main" ]; then
 fi
 
 # версия в manifest
-MANIFEST="custom_components/yandex_bus_arkhangelsk/manifest.json"
+MANIFEST="custom_components/ytransport/manifest.json"
 echo "$VERSION" > VERSION
 python3 - "$VERSION" <<'PY'
 import json, sys
 ver = sys.argv[1]
-p = "custom_components/yandex_bus_arkhangelsk/manifest.json"
+p = "custom_components/ytransport/manifest.json"
 d = json.load(open(p, encoding="utf-8"))
 d["version"] = ver
 json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

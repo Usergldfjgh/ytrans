@@ -32,14 +32,14 @@
 <summary>Если интеграция ещё не появилась в каталоге (добавление через пользовательский репозиторий)</summary>
 
 1. В HACS нажмите три точки в правом верхнем углу -> **Пользовательские репозитории** (Custom repositories).
-2. В поле **Репозиторий** вставьте: `https://github.com/Gakuzi/yandex_bus_arkhangelsk`
+2. В поле **Репозиторий** вставьте: `https://github.com/Usergldfjgh/ytrans`
 3. В поле **Тип** выберите: `Интеграция` (Integration) и нажмите **Добавить**.
 4. Найдите интеграцию в списке, нажмите **Загрузить** и перезапустите Home Assistant.
 </details>
 
 ### Вариант 2: Вручную
 1. Скачайте содержимое репозитория.
-2. Скопируйте папку `custom_components/yandex_bus_arkhangelsk` в директорию `custom_components` вашего сервера Home Assistant.
+2. Скопируйте папку `custom_components/ytransport` в директорию `custom_components` вашего сервера Home Assistant.
 3. Перезапустите Home Assistant.
 
 ---
@@ -54,7 +54,7 @@
 
 ## Карточка Lovelace (табло остановки)
 
-Карточка поставляется прямо внутри интеграции (`custom_components/yandex_bus_arkhangelsk/www/yandex-bus-card.js`).
+Карточка поставляется прямо внутри интеграции (`custom_components/ytransport/www/yandex-bus-card.js`).
 Она автоматически регистрируется в Home Assistant при установке интеграции — никаких ручных копирований файлов или добавления ресурсов в `/local/` не требуется.
 
 После установки интеграции вы можете сразу добавить карточку на дашборд:
@@ -135,7 +135,7 @@ sh scripts/install_hooks.sh
 # ручной прогон тех же проверок, что в CI
 .venv/bin/python -m ruff check . --output-format=concise
 .venv/bin/python -m pytest tests \
-  --cov=custom_components/yandex_bus_arkhangelsk \
+  --cov=custom_components/ytransport \
   --cov-report=term --cov-fail-under=85
 ```
 

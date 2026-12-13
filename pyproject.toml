@@ -23,13 +23,13 @@ pythonpath = ["."]
 addopts = "-q"
 
 [tool.coverage.run]
-source = ["custom_components/yandex_bus_arkhangelsk"]
+source = ["custom_components/ytransport"]
 omit = [
-    "custom_components/yandex_bus_arkhangelsk/__init__.py",
-    "custom_components/yandex_bus_arkhangelsk/const.py",
-    "custom_components/yandex_bus_arkhangelsk/config_flow.py",
-    "custom_components/yandex_bus_arkhangelsk/sensor.py",
-    "custom_components/yandex_bus_arkhangelsk/brand/*",
+    "custom_components/ytransport/__init__.py",
+    "custom_components/ytransport/const.py",
+    "custom_components/ytransport/config_flow.py",
+    "custom_components/ytransport/sensor.py",
+    "custom_components/ytransport/brand/*",
 ]
 
 [tool.coverage.report]
