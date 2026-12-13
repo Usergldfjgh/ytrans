@@ -1,4 +1,4 @@
-"""Initialization of Yandex Bus Arkhangelsk component."""
+"""Initialization of YTransport integration."""
 import logging
 from datetime import timedelta
 from pathlib import Path
@@ -7,9 +7,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_CITY_SLUG,
     CONF_SCAN_INTERVAL,
     CONF_STOP_ID,
     CONF_STOP_NAME,
+    DEFAULT_CITY_SLUG,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
@@ -30,12 +32,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     stop_id = entry.data[CONF_STOP_ID]
     stop_name = entry.data.get(CONF_STOP_NAME, f"Остановка {stop_id}")
+    city_slug = entry.data.get(CONF_CITY_SLUG, DEFAULT_CITY_SLUG)
 
     interval_sec = entry.options.get(
         CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     )
 
-    coordinator = YandexBusCoordinator(hass, stop_id, stop_name, interval_sec)
+    coordinator = YandexBusCoordinator(
+        hass,
+        stop_id,
+        stop_name,
+        interval_sec,
+        city_slug,
+    )
     await coordinator.async_config_entry_first_refresh()
 
     hass.data[DOMAIN][entry.entry_id] = coordinator

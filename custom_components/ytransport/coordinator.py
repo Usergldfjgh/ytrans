@@ -1,15 +1,16 @@
-﻿"""DataUpdateCoordinator for Yandex Bus Arkhangelsk."""
+﻿"""DataUpdateCoordinator for YTransport."""
 import asyncio
 import json
 import logging
 import re
+from urllib.parse import urlparse
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN
+from .const import DEFAULT_CITY_SLUG, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,6 +23,25 @@ HEADERS = {
 }
 
 
+def extract_city_slug(raw_input: str) -> str:
+    """Extract city slug from a Yandex Maps stop URL."""
+    if not raw_input:
+        return DEFAULT_CITY_SLUG
+
+    parts = [part for part in urlparse(raw_input).path.split("/") if part]
+
+    if "stops" in parts:
+        index = parts.index("stops")
+        if index > 0:
+            candidate = parts[index - 1]
+            if (
+                re.fullmatch(r"[a-zA-Z0-9_-]+", candidate)
+                and not candidate.isdigit()
+                and candidate not in {"maps", "org"}
+            ):
+                return candidate.lower()
+
+    return DEFAULT_CITY_SLUG
 def extract_stop_id(raw_input: str) -> str:
     """РР·РІР»РµРєР°РµС‚ С‡РёСЃР»РѕРІРѕР№ ID РѕСЃС‚Р°РЅРѕРІРєРё РёР· СЃС‚СЂРѕРєРё РёР»Рё СЃСЃС‹Р»РєРё."""
     if not raw_input:
@@ -32,7 +52,11 @@ def extract_stop_id(raw_input: str) -> str:
     return raw_input.strip()
 
 
-def parse_yandex_stop_html(html: str, default_name: str) -> dict:
+def parse_yandex_stop_html(
+    html: str,
+    default_name: str,
+    city_slug: str = DEFAULT_CITY_SLUG,
+) -> dict:
     """РџР°СЂСЃРёРЅРі РґР°РЅРЅС‹С… РїРѕ РѕСЃС‚Р°РЅРѕРІРєРµ РёР· HTML-РєРѕРґР° РЇРЅРґРµРєСЃ.РљР°СЂС‚."""
     parsed_name = default_name
     title_m = re.search(r"РћСЃС‚Р°РЅРѕРІРєР° [В«\"]([^В»\"]+)[В»\"]", html)
@@ -120,7 +144,7 @@ def parse_yandex_stop_html(html: str, default_name: str) -> dict:
                 "first_stop": first_stop or "",
                 "last_stop": last_stop or "",
                 "departure_time": departure_time or "",
-                "map_url": f"https://yandex.ru/maps/20/arkhangelsk/?masstransit%5BlineId%5D={line_id}&l=masstransit",
+                "map_url": f"https://yandex.ru/maps/20/{city_slug}/?masstransit%5BlineId%5D={line_id}&l=masstransit",
             }
             routes_dict[name] = route_data
             routes_list.append(route_data)
@@ -143,22 +167,28 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
     """РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ РѕРїСЂРѕСЃР° РЇРЅРґРµРєСЃ.РљР°СЂС‚ Р±РµР· Р±Р»РѕРєРёСЂРѕРІРєРё РїРѕС‚РѕРєРѕРІ."""
 
     def __init__(
-        self, hass: HomeAssistant, stop_id: str, stop_name: str, scan_interval: int
+        self,
+        hass: HomeAssistant,
+        stop_id: str,
+        stop_name: str,
+        scan_interval: int,
+        city_slug: str = DEFAULT_CITY_SLUG,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
-            name=f"{DOMAIN}_{stop_id}",
+            name=f"{DOMAIN}_{city_slug}_{stop_id}",
             update_interval=timedelta(seconds=scan_interval),
         )
         self.stop_id = extract_stop_id(stop_id)
+        self.city_slug = city_slug
         self.stop_name = stop_name
         self.session = async_get_clientsession(hass)
         self._last_good: dict | None = None
         self._consecutive_failures = 0
 
     async def _async_update_data(self) -> dict:
-        url = f"https://yandex.ru/maps/20/arkhangelsk/stops/{self.stop_id}/?l=masstransit"
+        url = f"https://yandex.ru/maps/20/{self.city_slug}/stops/{self.stop_id}/?l=masstransit"
 
         # РќРµСЃРєРѕР»СЊРєРѕ РїРѕРїС‹С‚РѕРє СЃ РєРѕСЂРѕС‚РєРёРј РёРЅС‚РµСЂРІР°Р»РѕРј РјРµР¶РґСѓ РЅРёРјРё (СЂРµС‚СЂР°Рё РїСЂРё СЃР±РѕРµ СЃРµС‚Рё).
         last_err: Exception | None = None
@@ -187,7 +217,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
                     await asyncio.sleep(1.5 * (attempt + 1))
                 continue
 
-            data = parse_yandex_stop_html(html, self.stop_name)
+            data = parse_yandex_stop_html(html, self.stop_name, self.city_slug)
 
             # Р•СЃР»Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ РїСѓСЃС‚Рѕ (0 РјР°СЂС€СЂСѓС‚РѕРІ) вЂ” РІРѕР·РјРѕР¶РЅРѕ, РёР·РјРµРЅРёР»Р°СЃСЊ СЃС‚СЂСѓРєС‚СѓСЂР°
             # РёР»Рё СЏРЅРґРµРєСЃ РІРµСЂРЅСѓР» РЅРµ С‚Рѕ. РќРµ РїРµСЂРµР·Р°РїРёСЃС‹РІР°РµРј РїРѕСЃР»РµРґРЅРёРµ С…РѕСЂРѕС€РёРµ РґР°РЅРЅС‹Рµ.

@@ -1,19 +1,26 @@
-"""Config flow and Options flow for Yandex Bus Arkhangelsk."""
+"""Config flow and Options flow for YTransport."""
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_CITY_SLUG,
     CONF_SCAN_INTERVAL,
     CONF_STOP_ID,
     CONF_STOP_NAME,
     CONF_TRACKED_ROUTES,
+    DEFAULT_CITY_SLUG,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MIN_SCAN_INTERVAL,
 )
-from .coordinator import YandexBusCoordinator, extract_stop_id
+from .coordinator import (
+    YandexBusCoordinator,
+    extract_city_slug,
+    extract_stop_id,
+)
+
 
 
 class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -23,6 +30,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._discovered_stop_id: str = ""
+        self._discovered_city_slug: str = DEFAULT_CITY_SLUG
         self._discovered_stop_name: str = ""
         self._available_routes: list[str] = []
 
@@ -34,13 +42,14 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             raw_input = str(user_input.get(CONF_STOP_ID, "")).strip()
             stop_id = extract_stop_id(raw_input)
+            city_slug = extract_city_slug(raw_input)
 
             if not stop_id:
                 errors["base"] = "empty_stop_id"
             elif not stop_id.isdigit():
                 errors["base"] = "invalid_stop_id"
             else:
-                await self.async_set_unique_id(stop_id)
+                await self.async_set_unique_id(f"{city_slug}_{stop_id}")
                 self._abort_if_unique_id_configured()
 
                 manual_name = (
@@ -48,7 +57,11 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     or f"Остановка {stop_id}"
                 )
                 coordinator = YandexBusCoordinator(
-                    self.hass, stop_id, manual_name, DEFAULT_SCAN_INTERVAL
+                    self.hass,
+                    stop_id,
+                    manual_name,
+                    DEFAULT_SCAN_INTERVAL,
+                    city_slug,
                 )
 
                 fetch_ok = False
@@ -59,6 +72,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     fetch_ok = False
 
                 self._discovered_stop_id = stop_id
+                self._discovered_city_slug = city_slug
                 self._discovered_stop_name = (
                     coordinator.data.get("stop_name") if coordinator.data else manual_name
                 )
@@ -87,6 +101,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(
                     title=self._discovered_stop_name,
                     data={
+                        CONF_CITY_SLUG: self._discovered_city_slug,
                         CONF_STOP_ID: self._discovered_stop_id,
                         CONF_STOP_NAME: self._discovered_stop_name,
                         CONF_TRACKED_ROUTES: [],
@@ -127,6 +142,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(
                 title=self._discovered_stop_name,
                 data={
+                    CONF_CITY_SLUG: self._discovered_city_slug,
                     CONF_STOP_ID: self._discovered_stop_id,
                     CONF_STOP_NAME: self._discovered_stop_name,
                     CONF_TRACKED_ROUTES: selected,

@@ -1,4 +1,4 @@
-"""Sensors for Yandex Bus Arkhangelsk."""
+"""Sensors for YTransport."""
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -38,7 +38,9 @@ class YandexBusMainSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator: YandexBusCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self.entry = entry
-        self._attr_unique_id = f"yandex_bus_stop_{coordinator.stop_id}"
+        self._attr_unique_id = (
+            f"ytransport_{coordinator.city_slug}_stop_{coordinator.stop_id}"
+        )
         name = (coordinator.data or {}).get("stop_name") or entry.data.get(CONF_STOP_NAME)
         self._attr_name = name
         self._attr_icon = "mdi:bus-stop"
@@ -54,6 +56,7 @@ class YandexBusMainSensor(CoordinatorEntity, SensorEntity):
         if not self.coordinator.data:
             return {}
         return {
+            "city_slug": self.coordinator.city_slug,
             "stop_id": self.coordinator.stop_id,
             "stop_name": self.coordinator.data.get("stop_name"),
             "routes": self.coordinator.data.get("routes", []),
@@ -68,7 +71,9 @@ class YandexBusRouteSensor(CoordinatorEntity, SensorEntity):
         self.entry = entry
         self.route = str(route)
         name = (coordinator.data or {}).get("stop_name") or entry.data.get(CONF_STOP_NAME)
-        self._attr_unique_id = f"yandex_bus_{coordinator.stop_id}_route_{self.route}"
+        self._attr_unique_id = (
+            f"ytransport_{coordinator.city_slug}_{coordinator.stop_id}_route_{self.route}"
+        )
         self._attr_name = f"{name} — Автобус {self.route}"
         self._attr_icon = "mdi:bus"
 
