@@ -216,7 +216,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
     async def _async_update_data(self) -> dict:
         url = (
             f"https://yandex.ru/maps/20/{self.city_slug}/"
-            f"stops/{self.stop_id}/?l=masstransit"
+            f"stops/stop__{self.stop_id}/?l=masstransit"
         )
 
         last_err: Exception | None = None
