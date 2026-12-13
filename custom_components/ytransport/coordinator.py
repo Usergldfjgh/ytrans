@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator for Yandex Bus Arkhangelsk."""
+﻿"""DataUpdateCoordinator for Yandex Bus Arkhangelsk."""
 import asyncio
 import json
 import logging
@@ -23,7 +23,7 @@ HEADERS = {
 
 
 def extract_stop_id(raw_input: str) -> str:
-    """Извлекает числовой ID остановки из строки или ссылки."""
+    """РР·РІР»РµРєР°РµС‚ С‡РёСЃР»РѕРІРѕР№ ID РѕСЃС‚Р°РЅРѕРІРєРё РёР· СЃС‚СЂРѕРєРё РёР»Рё СЃСЃС‹Р»РєРё."""
     if not raw_input:
         return ""
     match = re.search(r"(\d{6,12})", raw_input)
@@ -33,9 +33,9 @@ def extract_stop_id(raw_input: str) -> str:
 
 
 def parse_yandex_stop_html(html: str, default_name: str) -> dict:
-    """Парсинг данных по остановке из HTML-кода Яндекс.Карт."""
+    """РџР°СЂСЃРёРЅРі РґР°РЅРЅС‹С… РїРѕ РѕСЃС‚Р°РЅРѕРІРєРµ РёР· HTML-РєРѕРґР° РЇРЅРґРµРєСЃ.РљР°СЂС‚."""
     parsed_name = default_name
-    title_m = re.search(r"Остановка [«\"]([^»\"]+)[»\"]", html)
+    title_m = re.search(r"РћСЃС‚Р°РЅРѕРІРєР° [В«\"]([^В»\"]+)[В»\"]", html)
     if title_m:
         parsed_name = title_m.group(1)
 
@@ -70,7 +70,7 @@ def parse_yandex_stop_html(html: str, default_name: str) -> dict:
 
     routes_dict = {}
     routes_list = []
-    nearest_bus = "Нет рейсов"
+    nearest_bus = "РќРµС‚ СЂРµР№СЃРѕРІ"
     nearest_time = "99:99"
 
     if transports:
@@ -81,7 +81,7 @@ def parse_yandex_stop_html(html: str, default_name: str) -> dict:
             line_id = str(t.get("lineId", ""))
             times = []
 
-            # Первая/конечная остановки и время отправления из потока (thread).
+            # РџРµСЂРІР°СЏ/РєРѕРЅРµС‡РЅР°СЏ РѕСЃС‚Р°РЅРѕРІРєРё Рё РІСЂРµРјСЏ РѕС‚РїСЂР°РІР»РµРЅРёСЏ РёР· РїРѕС‚РѕРєР° (thread).
             first_stop = None
             last_stop = None
             departure_time = None
@@ -127,7 +127,7 @@ def parse_yandex_stop_html(html: str, default_name: str) -> dict:
 
             if next_time and next_time < nearest_time:
                 nearest_time = next_time
-                nearest_bus = f"№{name} в {next_time}"
+                nearest_bus = f"в„–{name} РІ {next_time}"
 
     routes_list.sort(key=lambda x: (1 if not x.get("next") else 0, x.get("next", "")))
 
@@ -140,7 +140,7 @@ def parse_yandex_stop_html(html: str, default_name: str) -> dict:
 
 
 class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
-    """Координатор опроса Яндекс.Карт без блокировки потоков."""
+    """РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ РѕРїСЂРѕСЃР° РЇРЅРґРµРєСЃ.РљР°СЂС‚ Р±РµР· Р±Р»РѕРєРёСЂРѕРІРєРё РїРѕС‚РѕРєРѕРІ."""
 
     def __init__(
         self, hass: HomeAssistant, stop_id: str, stop_name: str, scan_interval: int
@@ -160,45 +160,45 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
     async def _async_update_data(self) -> dict:
         url = f"https://yandex.ru/maps/20/arkhangelsk/stops/{self.stop_id}/?l=masstransit"
 
-        # Несколько попыток с коротким интервалом между ними (ретраи при сбое сети).
+        # РќРµСЃРєРѕР»СЊРєРѕ РїРѕРїС‹С‚РѕРє СЃ РєРѕСЂРѕС‚РєРёРј РёРЅС‚РµСЂРІР°Р»РѕРј РјРµР¶РґСѓ РЅРёРјРё (СЂРµС‚СЂР°Рё РїСЂРё СЃР±РѕРµ СЃРµС‚Рё).
         last_err: Exception | None = None
         for attempt in range(3):
             try:
                 async with asyncio.timeout(12):
                     response = await self.session.get(url, headers=HEADERS)
                     if response.status != 200:
-                        raise UpdateFailed(f"Ошибка Яндекс.Карт: HTTP {response.status}")
+                        raise UpdateFailed(f"РћС€РёР±РєР° РЇРЅРґРµРєСЃ.РљР°СЂС‚: HTTP {response.status}")
                     html = await response.text()
             except Exception as err:  # noqa: BLE001
                 last_err = err
                 _LOGGER.warning(
-                    "yandex_bus_arkhangelsk: сетевая ошибка (попытка %s/%s): %s",
+                    "ytransport: СЃРµС‚РµРІР°СЏ РѕС€РёР±РєР° (РїРѕРїС‹С‚РєР° %s/%s): %s",
                     attempt + 1, 3, err,
                 )
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))
                 continue
 
-            # HTTP 200, но содержательно мусор (капча/редирект/пустая страница).
-            if not html or len(html) < 500 or "Яндекс" not in html:
-                last_err = ValueError("Пустой или не-сервисный ответ Яндекс.Карт")
-                _LOGGER.warning("yandex_bus_arkhangelsk: подозрительный ответ (len=%s)", len(html))
+            # HTTP 200, РЅРѕ СЃРѕРґРµСЂР¶Р°С‚РµР»СЊРЅРѕ РјСѓСЃРѕСЂ (РєР°РїС‡Р°/СЂРµРґРёСЂРµРєС‚/РїСѓСЃС‚Р°СЏ СЃС‚СЂР°РЅРёС†Р°).
+            if not html or len(html) < 500 or "РЇРЅРґРµРєСЃ" not in html:
+                last_err = ValueError("РџСѓСЃС‚РѕР№ РёР»Рё РЅРµ-СЃРµСЂРІРёСЃРЅС‹Р№ РѕС‚РІРµС‚ РЇРЅРґРµРєСЃ.РљР°СЂС‚")
+                _LOGGER.warning("ytransport: РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅС‹Р№ РѕС‚РІРµС‚ (len=%s)", len(html))
                 if attempt < 2:
                     await asyncio.sleep(1.5 * (attempt + 1))
                 continue
 
             data = parse_yandex_stop_html(html, self.stop_name)
 
-            # Если подозрительно пусто (0 маршрутов) — возможно, изменилась структура
-            # или яндекс вернул не то. Не перезаписываем последние хорошие данные.
+            # Р•СЃР»Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ РїСѓСЃС‚Рѕ (0 РјР°СЂС€СЂСѓС‚РѕРІ) вЂ” РІРѕР·РјРѕР¶РЅРѕ, РёР·РјРµРЅРёР»Р°СЃСЊ СЃС‚СЂСѓРєС‚СѓСЂР°
+            # РёР»Рё СЏРЅРґРµРєСЃ РІРµСЂРЅСѓР» РЅРµ С‚Рѕ. РќРµ РїРµСЂРµР·Р°РїРёСЃС‹РІР°РµРј РїРѕСЃР»РµРґРЅРёРµ С…РѕСЂРѕС€РёРµ РґР°РЅРЅС‹Рµ.
             if not data.get("routes"):
                 _LOGGER.warning(
-                    "yandex_bus_arkhangelsk: парсер вернул пустой список маршрутов (stop %s)",
+                    "ytransport: РїР°СЂСЃРµСЂ РІРµСЂРЅСѓР» РїСѓСЃС‚РѕР№ СЃРїРёСЃРѕРє РјР°СЂС€СЂСѓС‚РѕРІ (stop %s)",
                     self.stop_id,
                 )
                 if self._last_good:
                     return self._last_good
-                # Нет последних данных — вернём структуру с «нет рейсов», не падаем.
+                # РќРµС‚ РїРѕСЃР»РµРґРЅРёС… РґР°РЅРЅС‹С… вЂ” РІРµСЂРЅС‘Рј СЃС‚СЂСѓРєС‚СѓСЂСѓ СЃ В«РЅРµС‚ СЂРµР№СЃРѕРІВ», РЅРµ РїР°РґР°РµРј.
                 return data
 
             if data.get("stop_name"):
@@ -210,10 +210,11 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
 
         self._consecutive_failures += 1
         _LOGGER.warning(
-            "yandex_bus_arkhangelsk: %s подряд неудачных опросов (stop %s)",
+            "ytransport: %s РїРѕРґСЂСЏРґ РЅРµСѓРґР°С‡РЅС‹С… РѕРїСЂРѕСЃРѕРІ (stop %s)",
             self._consecutive_failures, self.stop_id,
         )
-        # Отдаём последние хорошие данные, если были — сенсор не «умирает».
+        # РћС‚РґР°С‘Рј РїРѕСЃР»РµРґРЅРёРµ С…РѕСЂРѕС€РёРµ РґР°РЅРЅС‹Рµ, РµСЃР»Рё Р±С‹Р»Рё вЂ” СЃРµРЅСЃРѕСЂ РЅРµ В«СѓРјРёСЂР°РµС‚В».
         if self._last_good:
             return self._last_good
-        raise UpdateFailed(f"Ошибка запроса данных Яндекс.Карт: {last_err}")
+        raise UpdateFailed(f"РћС€РёР±РєР° Р·Р°РїСЂРѕСЃР° РґР°РЅРЅС‹С… РЇРЅРґРµРєСЃ.РљР°СЂС‚: {last_err}")
+

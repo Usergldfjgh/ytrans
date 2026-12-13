@@ -1,19 +1,19 @@
-// ============================================================================
-// Yandex Bus Arkhangelsk — frontend-карточки
-// Минималистичный "liquid glass" стиль: карточка сама подстраивается под тему
-// Home Assistant (тёмную и светлую) через системные CSS-переменные тем.
+﻿// ============================================================================
+// Yandex Bus Arkhangelsk вЂ” frontend-РєР°СЂС‚РѕС‡РєРё
+// РњРёРЅРёРјР°Р»РёСЃС‚РёС‡РЅС‹Р№ "liquid glass" СЃС‚РёР»СЊ: РєР°СЂС‚РѕС‡РєР° СЃР°РјР° РїРѕРґСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РїРѕРґ С‚РµРјСѓ
+// Home Assistant (С‚С‘РјРЅСѓСЋ Рё СЃРІРµС‚Р»СѓСЋ) С‡РµСЂРµР· СЃРёСЃС‚РµРјРЅС‹Рµ CSS-РїРµСЂРµРјРµРЅРЅС‹Рµ С‚РµРј.
 //
-// Элементы:
-//   yandex-bus-card          — основная карточка (табло остановки)
-//   yandex-bus-pylon-card    — лёгкий вариант в стиле уличной стелы
-//   yandex-bus-card-editor   — общий редактор конфигурации
+// Р­Р»РµРјРµРЅС‚С‹:
+//   yandex-bus-card          вЂ” РѕСЃРЅРѕРІРЅР°СЏ РєР°СЂС‚РѕС‡РєР° (С‚Р°Р±Р»Рѕ РѕСЃС‚Р°РЅРѕРІРєРё)
+//   yandex-bus-pylon-card    вЂ” Р»С‘РіРєРёР№ РІР°СЂРёР°РЅС‚ РІ СЃС‚РёР»Рµ СѓР»РёС‡РЅРѕР№ СЃС‚РµР»С‹
+//   yandex-bus-card-editor   вЂ” РѕР±С‰РёР№ СЂРµРґР°РєС‚РѕСЂ РєРѕРЅС„РёРіСѓСЂР°С†РёРё
 // ============================================================================
 
 // ---------------------------------------------------------------------------
-// Общие утилиты
+// РћР±С‰РёРµ СѓС‚РёР»РёС‚С‹
 // ---------------------------------------------------------------------------
 
-// Безопасное экранирование HTML-символов для защиты от XSS.
+// Р‘РµР·РѕРїР°СЃРЅРѕРµ СЌРєСЂР°РЅРёСЂРѕРІР°РЅРёРµ HTML-СЃРёРјРІРѕР»РѕРІ РґР»СЏ Р·Р°С‰РёС‚С‹ РѕС‚ XSS.
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -23,7 +23,7 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-// Проверка валидности цвета (#rgb, #rrggbb, #rrggbbaa) для безопасной вставки в стили.
+// РџСЂРѕРІРµСЂРєР° РІР°Р»РёРґРЅРѕСЃС‚Рё С†РІРµС‚Р° (#rgb, #rrggbb, #rrggbbaa) РґР»СЏ Р±РµР·РѕРїР°СЃРЅРѕР№ РІСЃС‚Р°РІРєРё РІ СЃС‚РёР»Рё.
 function safeColor(c) {
   if (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c.trim())) {
     return c.trim();
@@ -31,7 +31,7 @@ function safeColor(c) {
   return '#4f9cf9';
 }
 
-// Безопасный URL для CSS background-image (защита от выхода из кавычек и injection).
+// Р‘РµР·РѕРїР°СЃРЅС‹Р№ URL РґР»СЏ CSS background-image (Р·Р°С‰РёС‚Р° РѕС‚ РІС‹С…РѕРґР° РёР· РєР°РІС‹С‡РµРє Рё injection).
 function safeCssUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const clean = encodeURI(url).replace(/'/g, '%27').replace(/"/g, '%22');
@@ -41,7 +41,7 @@ function safeCssUrl(url) {
   return '';
 }
 
-// Минут до ближайшего времени "HH:MM" (с учётом перехода через полночь).
+// РњРёРЅСѓС‚ РґРѕ Р±Р»РёР¶Р°Р№С€РµРіРѕ РІСЂРµРјРµРЅРё "HH:MM" (СЃ СѓС‡С‘С‚РѕРј РїРµСЂРµС…РѕРґР° С‡РµСЂРµР· РїРѕР»РЅРѕС‡СЊ).
 function ybMinutesUntil(timeStr) {
   if (!timeStr || !String(timeStr).includes(':')) return 0;
   const [h, m] = String(timeStr).split(':').map(Number);
@@ -52,7 +52,7 @@ function ybMinutesUntil(timeStr) {
   return diff;
 }
 
-// Аккуратное склонение: 1 остановка, 2 остановки, 5 остановок.
+// РђРєРєСѓСЂР°С‚РЅРѕРµ СЃРєР»РѕРЅРµРЅРёРµ: 1 РѕСЃС‚Р°РЅРѕРІРєР°, 2 РѕСЃС‚Р°РЅРѕРІРєРё, 5 РѕСЃС‚Р°РЅРѕРІРѕРє.
 function ybPluralize(count, one, few, many) {
   const n = Math.abs(count) % 100;
   const n1 = n % 10;
@@ -62,16 +62,16 @@ function ybPluralize(count, one, few, many) {
   return many;
 }
 
-// Статус маршрута по времени прибытия.
+// РЎС‚Р°С‚СѓСЃ РјР°СЂС€СЂСѓС‚Р° РїРѕ РІСЂРµРјРµРЅРё РїСЂРёР±С‹С‚РёСЏ.
 function ybRouteStatus(r, minsLeft, nextTime) {
   if (minsLeft >= 45) {
     const isMorning = Number.isInteger(nextTime) || String(nextTime).includes(':');
-    let label = 'Первый рейс';
+    let label = 'РџРµСЂРІС‹Р№ СЂРµР№СЃ';
     if (nextTime && String(nextTime).includes(':')) {
       const h = parseInt(String(nextTime).split(':')[0], 10);
-      label = (h >= 4 && h <= 11) ? 'Первый рейс' : 'Следующий рейс';
+      label = (h >= 4 && h <= 11) ? 'РџРµСЂРІС‹Р№ СЂРµР№СЃ' : 'РЎР»РµРґСѓСЋС‰РёР№ СЂРµР№СЃ';
     }
-    if (!isMorning) label = 'Следующий рейс';
+    if (!isMorning) label = 'РЎР»РµРґСѓСЋС‰РёР№ СЂРµР№СЃ';
     return {
       far: true,
       time: nextTime,
@@ -80,30 +80,30 @@ function ybRouteStatus(r, minsLeft, nextTime) {
     };
   }
 
-  // Оценка числа остановок до автобуса по времени прибытия
-  // (Яндекс не отдаёт реальное число остановок в закрытых данных).
+  // РћС†РµРЅРєР° С‡РёСЃР»Р° РѕСЃС‚Р°РЅРѕРІРѕРє РґРѕ Р°РІС‚РѕР±СѓСЃР° РїРѕ РІСЂРµРјРµРЅРё РїСЂРёР±С‹С‚РёСЏ
+  // (РЇРЅРґРµРєСЃ РЅРµ РѕС‚РґР°С‘С‚ СЂРµР°Р»СЊРЅРѕРµ С‡РёСЃР»Рѕ РѕСЃС‚Р°РЅРѕРІРѕРє РІ Р·Р°РєСЂС‹С‚С‹С… РґР°РЅРЅС‹С…).
   let stops = minsLeft <= 1 ? 1 : Math.max(1, Math.round(minsLeft / 2.5));
   stops = Number.isFinite(stops) ? stops : 1;
 
   return {
     far: false,
-    time: minsLeft <= 0 ? 'сейчас' : `${minsLeft} мин`,
-    note: `${stops} ${ybPluralize(stops, 'остановка', 'остановки', 'остановок')}`,
-    stopsText: `${stops} ${ybPluralize(stops, 'остановка', 'остановки', 'остановок')}`,
+    time: minsLeft <= 0 ? 'СЃРµР№С‡Р°СЃ' : `${minsLeft} РјРёРЅ`,
+    note: `${stops} ${ybPluralize(stops, 'РѕСЃС‚Р°РЅРѕРІРєР°', 'РѕСЃС‚Р°РЅРѕРІРєРё', 'РѕСЃС‚Р°РЅРѕРІРѕРє')}`,
+    stopsText: `${stops} ${ybPluralize(stops, 'РѕСЃС‚Р°РЅРѕРІРєР°', 'РѕСЃС‚Р°РЅРѕРІРєРё', 'РѕСЃС‚Р°РЅРѕРІРѕРє')}`,
   };
 }
 
-// Мягкая палитра акцентов, читаемая и на тёмном, и на светлом фоне.
+// РњСЏРіРєР°СЏ РїР°Р»РёС‚СЂР° Р°РєС†РµРЅС‚РѕРІ, С‡РёС‚Р°РµРјР°СЏ Рё РЅР° С‚С‘РјРЅРѕРј, Рё РЅР° СЃРІРµС‚Р»РѕРј С„РѕРЅРµ.
 const YB_ROUTE_COLORS = [
-  '#3b82f6', // синий
-  '#0e9488', // бирюзовый
-  '#e5732a', // тёплый оранжевый
-  '#8b5cf6', // фиолетовый
-  '#e14b6a', // розово-красный
-  '#65a30d', // зелёный
+  '#3b82f6', // СЃРёРЅРёР№
+  '#0e9488', // Р±РёСЂСЋР·РѕРІС‹Р№
+  '#e5732a', // С‚С‘РїР»С‹Р№ РѕСЂР°РЅР¶РµРІС‹Р№
+  '#8b5cf6', // С„РёРѕР»РµС‚РѕРІС‹Р№
+  '#e14b6a', // СЂРѕР·РѕРІРѕ-РєСЂР°СЃРЅС‹Р№
+  '#65a30d', // Р·РµР»С‘РЅС‹Р№
 ];
 
-// Класс общих стилей, одинаковых для обеих карточек.
+// РљР»Р°СЃСЃ РѕР±С‰РёС… СЃС‚РёР»РµР№, РѕРґРёРЅР°РєРѕРІС‹С… РґР»СЏ РѕР±РµРёС… РєР°СЂС‚РѕС‡РµРє.
 const YB_COMMON_STYLE = `
   :host { display: block; }
   .yb-root {
@@ -120,7 +120,7 @@ const YB_COMMON_STYLE = `
     padding: 14px 16px;
   }
   .yb-card.slim { padding: 10px 14px; }
-  /* Шапка с фото места (пейзаж района/города) */
+  /* РЁР°РїРєР° СЃ С„РѕС‚Рѕ РјРµСЃС‚Р° (РїРµР№Р·Р°Р¶ СЂР°Р№РѕРЅР°/РіРѕСЂРѕРґР°) */
   .yb-hero {
     position: relative;
     margin: -14px -16px 12px;
@@ -353,7 +353,7 @@ const YB_COMMON_STYLE = `
 `;
 
 // ---------------------------------------------------------------------------
-// Общий редактор конфигурации
+// РћР±С‰РёР№ СЂРµРґР°РєС‚РѕСЂ РєРѕРЅС„РёРіСѓСЂР°С†РёРё
 // ---------------------------------------------------------------------------
 class YandexBusBaseEditor extends HTMLElement {
   set hass(hass) {
@@ -421,7 +421,7 @@ class YandexBusBaseEditor extends HTMLElement {
           select: {
             multiple: true,
             mode: 'dropdown',
-            options: availableRoutes.map((r) => ({ value: r, label: `Автобус №${r}` })),
+            options: availableRoutes.map((r) => ({ value: r, label: `РђРІС‚РѕР±СѓСЃ в„–${r}` })),
           },
         },
       });
@@ -434,17 +434,17 @@ class YandexBusBaseEditor extends HTMLElement {
 
     this._form.schema = schema;
     this._form.computeLabel = (s) => ({
-      entity: 'Остановка (сенсор)',
-      title: 'Свое название остановки',
-      selected_buses: 'Маршруты (мультивыбор)',
-      max_height: 'Макс. высота списка (напр. 340px)',
-      card_width: 'Фиксированная ширина (напр. 400px)',
+      entity: 'РћСЃС‚Р°РЅРѕРІРєР° (СЃРµРЅСЃРѕСЂ)',
+      title: 'РЎРІРѕРµ РЅР°Р·РІР°РЅРёРµ РѕСЃС‚Р°РЅРѕРІРєРё',
+      selected_buses: 'РњР°СЂС€СЂСѓС‚С‹ (РјСѓР»СЊС‚РёРІС‹Р±РѕСЂ)',
+      max_height: 'РњР°РєСЃ. РІС‹СЃРѕС‚Р° СЃРїРёСЃРєР° (РЅР°РїСЂ. 340px)',
+      card_width: 'Р¤РёРєСЃРёСЂРѕРІР°РЅРЅР°СЏ С€РёСЂРёРЅР° (РЅР°РїСЂ. 400px)',
     }[s.name] || s.name);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Базовый класс карточки: общая логика данных и рендер стилей
+// Р‘Р°Р·РѕРІС‹Р№ РєР»Р°СЃСЃ РєР°СЂС‚РѕС‡РєРё: РѕР±С‰Р°СЏ Р»РѕРіРёРєР° РґР°РЅРЅС‹С… Рё СЂРµРЅРґРµСЂ СЃС‚РёР»РµР№
 // ---------------------------------------------------------------------------
 class YandexBusCardBase extends HTMLElement {
   set hass(hass) {
@@ -487,9 +487,9 @@ class YandexBusCardBase extends HTMLElement {
     root.appendChild(this._inner);
     this.appendChild(root);
     this._root = root;
-    // Пытаемся подгрузить модуль фото-заглушек мест (если не подключён ресурсом).
+    // РџС‹С‚Р°РµРјСЃСЏ РїРѕРґРіСЂСѓР·РёС‚СЊ РјРѕРґСѓР»СЊ С„РѕС‚Рѕ-Р·Р°РіР»СѓС€РµРє РјРµСЃС‚ (РµСЃР»Рё РЅРµ РїРѕРґРєР»СЋС‡С‘РЅ СЂРµСЃСѓСЂСЃРѕРј).
     this._loadPhotoModule();
-    // Живые часы.
+    // Р–РёРІС‹Рµ С‡Р°СЃС‹.
     this._clockTimer = setInterval(() => {
       const el = this.querySelector('[data-yb-clock]');
       if (el) el.textContent = this._nowTime();
@@ -500,8 +500,8 @@ class YandexBusCardBase extends HTMLElement {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
-// Фото-заглушка места: по названию остановки подбираем пейзаж района/города.
-  // Если модуль photos.js не подключён как ресурс — пытаемся загрузить динамически.
+// Р¤РѕС‚Рѕ-Р·Р°РіР»СѓС€РєР° РјРµСЃС‚Р°: РїРѕ РЅР°Р·РІР°РЅРёСЋ РѕСЃС‚Р°РЅРѕРІРєРё РїРѕРґР±РёСЂР°РµРј РїРµР№Р·Р°Р¶ СЂР°Р№РѕРЅР°/РіРѕСЂРѕРґР°.
+  // Р•СЃР»Рё РјРѕРґСѓР»СЊ photos.js РЅРµ РїРѕРґРєР»СЋС‡С‘РЅ РєР°Рє СЂРµСЃСѓСЂСЃ вЂ” РїС‹С‚Р°РµРјСЃСЏ Р·Р°РіСЂСѓР·РёС‚СЊ РґРёРЅР°РјРёС‡РµСЃРєРё.
   _loadPhotoModule() {
     if (window.ybMatchDistrict && window.ybPlacePhotoUrl) return true;
     try {
@@ -509,31 +509,31 @@ class YandexBusCardBase extends HTMLElement {
       s.type = 'module';
       s.src = (typeof window !== 'undefined' && window.YB_PHOTOS_BASE)
         ? `${window.YB_PHOTOS_BASE}photos.js`
-        : '/yandex_bus_arkhangelsk/photos/photos.js';
+        : '/ytransport/photos/photos.js';
       (document.head || document.documentElement).appendChild(s);
-    } catch (e) { /* тихий фолбэк на градиент */ }
+    } catch (e) { /* С‚РёС…РёР№ С„РѕР»Р±СЌРє РЅР° РіСЂР°РґРёРµРЅС‚ */ }
     return false;
   }
 
-  // Определяем URL фото-заглушки и подпись места.
+  // РћРїСЂРµРґРµР»СЏРµРј URL С„РѕС‚Рѕ-Р·Р°РіР»СѓС€РєРё Рё РїРѕРґРїРёСЃСЊ РјРµСЃС‚Р°.
   _placePhoto(stopName) {
     const config = this._config || {};
     const distOverride = config.district_override || '';
-    // Своё фото из конфига — приоритет.
+    // РЎРІРѕС‘ С„РѕС‚Рѕ РёР· РєРѕРЅС„РёРіР° вЂ” РїСЂРёРѕСЂРёС‚РµС‚.
     if (config.photo_mode === 'custom' && config.photo) {
       return { url: config.photo, label: (config.photo_label || ''), custom: true };
     }
-    // Фото-заглушка по району/городу.
+    // Р¤РѕС‚Рѕ-Р·Р°РіР»СѓС€РєР° РїРѕ СЂР°Р№РѕРЅСѓ/РіРѕСЂРѕРґСѓ.
     if (window.ybPlacePhotoUrl) {
       const url = window.ybPlacePhotoUrl(stopName, distOverride);
       const m = window.ybMatchDistrict(distOverride || stopName);
-      const label = (m && m.label) || 'Архангельск';
+      const label = (m && m.label) || 'РђСЂС…Р°РЅРіРµР»СЊСЃРє';
       return { url, label, custom: false };
     }
     return { url: '', label: '', custom: false };
   }
 
-  // Собираем данные остановки: имя, маршруты, фильтр, ссылка на карту.
+  // РЎРѕР±РёСЂР°РµРј РґР°РЅРЅС‹Рµ РѕСЃС‚Р°РЅРѕРІРєРё: РёРјСЏ, РјР°СЂС€СЂСѓС‚С‹, С„РёР»СЊС‚СЂ, СЃСЃС‹Р»РєР° РЅР° РєР°СЂС‚Сѓ.
   _collect() {
     const config = this._config || {};
     const entityId = config.entity;
@@ -546,7 +546,7 @@ class YandexBusCardBase extends HTMLElement {
     }
 
     const attrs = stateObj.attributes || {};
-    const stopName = config.title || attrs.stop_name || attrs.friendly_name || 'Остановка';
+    const stopName = config.title || attrs.stop_name || attrs.friendly_name || 'РћСЃС‚Р°РЅРѕРІРєР°';
     const stopId = attrs.stop_id || '';
 
     let routes = Array.isArray(attrs.routes) ? [...attrs.routes] : [];
@@ -558,7 +558,7 @@ class YandexBusCardBase extends HTMLElement {
       routes = routes.filter((r) => selected.includes(String(r.route)));
     }
 
-    // Стабильная палитра: цвет маршрута не меняется при обновлении.
+    // РЎС‚Р°Р±РёР»СЊРЅР°СЏ РїР°Р»РёС‚СЂР°: С†РІРµС‚ РјР°СЂС€СЂСѓС‚Р° РЅРµ РјРµРЅСЏРµС‚СЃСЏ РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё.
     if (!this._routeColors) this._routeColors = Object.create(null);
     const allRoutes = Array.isArray(attrs.routes) ? attrs.routes : routes;
     allRoutes.forEach((r, i) => {
@@ -594,7 +594,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
     `;
   }
 
-  // ---- Инвариантная разметка строки маршрута ----
+  // ---- РРЅРІР°СЂРёР°РЅС‚РЅР°СЏ СЂР°Р·РјРµС‚РєР° СЃС‚СЂРѕРєРё РјР°СЂС€СЂСѓС‚Р° ----
   _routeRow(route) {
     const routeName = esc(route.route);
     const outerColor = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
@@ -603,7 +603,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
     const status = ybRouteStatus(route, minsLeft, nextTime);
     const statusTime = esc(status.time);
     const statusNote = esc(status.note);
-    // Визуальный прогресс автобуса по пути к остановке.
+    // Р’РёР·СѓР°Р»СЊРЅС‹Р№ РїСЂРѕРіСЂРµСЃСЃ Р°РІС‚РѕР±СѓСЃР° РїРѕ РїСѓС‚Рё Рє РѕСЃС‚Р°РЅРѕРІРєРµ.
     let progress = 92 - (minsLeft * 4.2);
     progress = Math.max(14, Math.min(88, progress));
     const numHtml = status.far
@@ -626,7 +626,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
         <div ${numHtml}</div>
         <div class="yb-route-body">
           <div class="yb-route-meta">
-            <span class="yb-route-label">Автобус №${routeName}</span>
+            <span class="yb-route-label">РђРІС‚РѕР±СѓСЃ в„–${routeName}</span>
             <span class="yb-route-time ${status.far ? 'far' : ''}">${statusTime}</span>
           </div>
           ${status.far
@@ -636,15 +636,15 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
       </div>`;
   }
 
-  // ---- Модальные окна через встроенный ha-dialog Home Assistant ----
-  // ha-dialog сам затемняет фон, центрирует, закрывается по Esc/клику по фону.
+  // ---- РњРѕРґР°Р»СЊРЅС‹Рµ РѕРєРЅР° С‡РµСЂРµР· РІСЃС‚СЂРѕРµРЅРЅС‹Р№ ha-dialog Home Assistant ----
+  // ha-dialog СЃР°Рј Р·Р°С‚РµРјРЅСЏРµС‚ С„РѕРЅ, С†РµРЅС‚СЂРёСЂСѓРµС‚, Р·Р°РєСЂС‹РІР°РµС‚СЃСЏ РїРѕ Esc/РєР»РёРєСѓ РїРѕ С„РѕРЅСѓ.
 
   _openDialog(headHtml, bodyHtml, wide) {
     const dlg = document.createElement('ha-dialog');
     dlg.setAttribute('open', '');
     dlg.setAttribute('hideactions', '');
 
-    // Стили применяем inline, т.к. диалог встраивается в <body>, вне shadow DOM.
+    // РЎС‚РёР»Рё РїСЂРёРјРµРЅСЏРµРј inline, С‚.Рє. РґРёР°Р»РѕРі РІСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РІ <body>, РІРЅРµ shadow DOM.
     if (wide) dlg.style.setProperty('--ha-dialog-width', 'min(880px, 94vw)');
     else dlg.style.setProperty('--ha-dialog-width', 'min(520px, 94vw)');
 
@@ -657,7 +657,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
         overflow: hidden;
         border-radius: var(--yb-dlg-radius);
       }
-      /* Фото-шапка */
+      /* Р¤РѕС‚Рѕ-С€Р°РїРєР° */
       .yb-dlg-hero {
         position: relative;
         height: 132px;
@@ -750,7 +750,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
 
     const close = () => dlg.remove();
 
-    // Кнопка закрытия в шапке (если есть .yb-dlg-close)
+    // РљРЅРѕРїРєР° Р·Р°РєСЂС‹С‚РёСЏ РІ С€Р°РїРєРµ (РµСЃР»Рё РµСЃС‚СЊ .yb-dlg-close)
     content.querySelector('.yb-dlg-close')?.addEventListener('click', close);
     dlg.addEventListener('closed', close);
 
@@ -762,20 +762,20 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
 
   _openRouteDetails(route, stopCtx) {
     const name = esc(route.route);
-    const firstStop = esc(route.first_stop || '—');
-    const lastStop = esc(route.last_stop || '—');
+    const firstStop = esc(route.first_stop || 'вЂ”');
+    const lastStop = esc(route.last_stop || 'вЂ”');
     const dep = esc(route.departure_time || '');
     const times = Array.isArray(route.times) ? route.times : [];
     const color = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
 
-    // Ссылка на маршрут на Яндекс.Картах (из данных маршрута или по умолчанию).
+    // РЎСЃС‹Р»РєР° РЅР° РјР°СЂС€СЂСѓС‚ РЅР° РЇРЅРґРµРєСЃ.РљР°СЂС‚Р°С… (РёР· РґР°РЅРЅС‹С… РјР°СЂС€СЂСѓС‚Р° РёР»Рё РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ).
     const rawMapUrl = route.map_url
-      || `https://yandex.ru/maps/20/arkhangelsk/?text=автобус%20${encodeURIComponent(route.route)}&l=masstransit`;
+      || `https://yandex.ru/maps/20/arkhangelsk/?text=Р°РІС‚РѕР±СѓСЃ%20${encodeURIComponent(route.route)}&l=masstransit`;
     const routeUrl = (rawMapUrl.startsWith('https://') || rawMapUrl.startsWith('http://'))
       ? esc(rawMapUrl)
       : 'https://yandex.ru/maps/20/arkhangelsk/?l=masstransit';
 
-    // Фото-шапка: своё фото из конфига, либо градиент-заглушка с названием остановки.
+    // Р¤РѕС‚Рѕ-С€Р°РїРєР°: СЃРІРѕС‘ С„РѕС‚Рѕ РёР· РєРѕРЅС„РёРіР°, Р»РёР±Рѕ РіСЂР°РґРёРµРЅС‚-Р·Р°РіР»СѓС€РєР° СЃ РЅР°Р·РІР°РЅРёРµРј РѕСЃС‚Р°РЅРѕРІРєРё.
     const ctx = stopCtx || {};
     const customPhotoUrl = (this._config && this._config.photo_mode === 'custom' && this._config.photo)
       ? safeCssUrl(this._config.photo)
@@ -791,7 +791,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
       .map((t) => `<span class="yb-dlg-time">${esc(t)}</span>`)
       .join('');
 
-    // Сколько минут до ближайшего автобуса в этом маршруте (для нашей остановки).
+    // РЎРєРѕР»СЊРєРѕ РјРёРЅСѓС‚ РґРѕ Р±Р»РёР¶Р°Р№С€РµРіРѕ Р°РІС‚РѕР±СѓСЃР° РІ СЌС‚РѕРј РјР°СЂС€СЂСѓС‚Рµ (РґР»СЏ РЅР°С€РµР№ РѕСЃС‚Р°РЅРѕРІРєРё).
     const nextTime = route.next || (Array.isArray(route.times) && route.times[0]) || '';
     let minsLeft = 0;
     if (nextTime && String(nextTime).includes(':')) {
@@ -802,20 +802,20 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
       minsLeft = diff;
     }
 
-    // Оценка числа остановок до ближайшего автобуса по времени прибытия
-    // (Яндекс не отдаёт реальное число остановок в закрытых данных).
+    // РћС†РµРЅРєР° С‡РёСЃР»Р° РѕСЃС‚Р°РЅРѕРІРѕРє РґРѕ Р±Р»РёР¶Р°Р№С€РµРіРѕ Р°РІС‚РѕР±СѓСЃР° РїРѕ РІСЂРµРјРµРЅРё РїСЂРёР±С‹С‚РёСЏ
+    // (РЇРЅРґРµРєСЃ РЅРµ РѕС‚РґР°С‘С‚ СЂРµР°Р»СЊРЅРѕРµ С‡РёСЃР»Рѕ РѕСЃС‚Р°РЅРѕРІРѕРє РІ Р·Р°РєСЂС‹С‚С‹С… РґР°РЅРЅС‹С…).
     const stopsLeft = minsLeft > 0 ? Math.max(1, Math.round(minsLeft / 2.5)) : null;
     const stopsText = stopsLeft !== null
-      ? `${stopsLeft} ${ybPluralize(stopsLeft, 'остановка', 'остановки', 'остановок')}`
+      ? `${stopsLeft} ${ybPluralize(stopsLeft, 'РѕСЃС‚Р°РЅРѕРІРєР°', 'РѕСЃС‚Р°РЅРѕРІРєРё', 'РѕСЃС‚Р°РЅРѕРІРѕРє')}`
       : '';
 
     const head = `
       <div class="yb-dlg-hero" style="${heroBgStyle}">
         <div class="yb-dlg-hero-shade"></div>
-        <button class="yb-dlg-close" aria-label="Закрыть">✕</button>
-        <div class="yb-dlg-badge" style="background:${color};">№${name}</div>
-        <div class="yb-dlg-title">Маршрут ${name}</div>
-        <div class="yb-dlg-sub">${ctx.stopName ? esc(ctx.stopName) : 'Остановка'}${ctx.placePhoto && ctx.placePhoto.label ? ` · ${esc(ctx.placePhoto.label)}` : ''}</div>
+        <button class="yb-dlg-close" aria-label="Р—Р°РєСЂС‹С‚СЊ">вњ•</button>
+        <div class="yb-dlg-badge" style="background:${color};">в„–${name}</div>
+        <div class="yb-dlg-title">РњР°СЂС€СЂСѓС‚ ${name}</div>
+        <div class="yb-dlg-sub">${ctx.stopName ? esc(ctx.stopName) : 'РћСЃС‚Р°РЅРѕРІРєР°'}${ctx.placePhoto && ctx.placePhoto.label ? ` В· ${esc(ctx.placePhoto.label)}` : ''}</div>
       </div>`;
 
     const body = `
@@ -824,31 +824,31 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
           <div class="yb-dlg-stop">
             <span class="yb-dlg-dot" style="background:${color};"></span>
             <span class="yb-dlg-stop-name">${firstStop}</span>
-            <span class="yb-dlg-stop-role">начало</span>
+            <span class="yb-dlg-stop-role">РЅР°С‡Р°Р»Рѕ</span>
           </div>
           <div class="yb-dlg-line" style="background:${color};"></div>
           <div class="yb-dlg-stop">
             <span class="yb-dlg-dot" style="background:${color};"></span>
             <span class="yb-dlg-stop-name">${lastStop}</span>
-            <span class="yb-dlg-stop-role">конечная</span>
+            <span class="yb-dlg-stop-role">РєРѕРЅРµС‡РЅР°СЏ</span>
           </div>
         </div>
         <div class="yb-dlg-eta">
-          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ближайший автобус</span>` : ''}
-          ${stopsText ? `<span class="yb-dlg-eta-item">до него ~<b>${esc(stopsText)}</b></span>` : ''}
+          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> вЂ” Р±Р»РёР¶Р°Р№С€РёР№ Р°РІС‚РѕР±СѓСЃ</span>` : ''}
+          ${stopsText ? `<span class="yb-dlg-eta-item">РґРѕ РЅРµРіРѕ ~<b>${esc(stopsText)}</b></span>` : ''}
         </div>
-        ${dep ? `<div class="yb-dlg-sub-line">Первый рейс маршрута: <b>${esc(dep)}</b></div>` : ''}
-        ${timesHtml ? `<div class="yb-dlg-times"><div class="yb-dlg-times-label">Ближайшие отправления</div><div class="yb-dlg-times-chips">${timesHtml}</div></div>` : ''}
+        ${dep ? `<div class="yb-dlg-sub-line">РџРµСЂРІС‹Р№ СЂРµР№СЃ РјР°СЂС€СЂСѓС‚Р°: <b>${esc(dep)}</b></div>` : ''}
+        ${timesHtml ? `<div class="yb-dlg-times"><div class="yb-dlg-times-label">Р‘Р»РёР¶Р°Р№С€РёРµ РѕС‚РїСЂР°РІР»РµРЅРёСЏ</div><div class="yb-dlg-times-chips">${timesHtml}</div></div>` : ''}
         <a class="yb-dlg-map" href="${routeUrl}" target="_blank" rel="noopener">
           <ha-icon icon="mdi:map-marker-radius"></ha-icon>
-          <span>Открыть на Яндекс.Картах</span>
+          <span>РћС‚РєСЂС‹С‚СЊ РЅР° РЇРЅРґРµРєСЃ.РљР°СЂС‚Р°С…</span>
         </a>
       </div>`;
 
     this._openDialog(head, body, false);
   }
 
-  // Делегирование кликов по строкам маршрутов внутри карточки.
+  // Р”РµР»РµРіРёСЂРѕРІР°РЅРёРµ РєР»РёРєРѕРІ РїРѕ СЃС‚СЂРѕРєР°Рј РјР°СЂС€СЂСѓС‚РѕРІ РІРЅСѓС‚СЂРё РєР°СЂС‚РѕС‡РєРё.
   _bindRouteClicks() {
     const root = this._root;
     if (!root) return;
@@ -882,7 +882,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
 }
 
 // ---------------------------------------------------------------------------
-// Карточка 1: yandex-bus-card — минималистичное стеклянное табло
+// РљР°СЂС‚РѕС‡РєР° 1: yandex-bus-card вЂ” РјРёРЅРёРјР°Р»РёСЃС‚РёС‡РЅРѕРµ СЃС‚РµРєР»СЏРЅРЅРѕРµ С‚Р°Р±Р»Рѕ
 // ---------------------------------------------------------------------------
 class YandexBusCard extends YandexBusCardBase {
   updateView() {
@@ -894,14 +894,14 @@ class YandexBusCard extends YandexBusCardBase {
       this._inner.innerHTML = `
         <div style="padding:22px; text-align:center; color:var(--secondary-text-color,#8b93a7); font-family:var(--primary-font-family,sans-serif);">
           <ha-icon icon="mdi:bus-stop" style="--mdc-icon-size:34px; color:var(--state-icon-color,var(--primary-color,#4f9cf9));"></ha-icon>
-          <div style="font-size:14px; font-weight:600; margin-top:6px;">Остановка не выбрана</div>
+          <div style="font-size:14px; font-weight:600; margin-top:6px;">РћСЃС‚Р°РЅРѕРІРєР° РЅРµ РІС‹Р±СЂР°РЅР°</div>
         </div>`;
       return;
     }
     if (data.missingEntity) {
       this._inner.innerHTML = `
         <div style="padding:16px; color:var(--error-color,#ef5350); font-family:var(--primary-font-family,sans-serif);">
-          Сущность <b>${esc(data.missingEntity)}</b> не найдена
+          РЎСѓС‰РЅРѕСЃС‚СЊ <b>${esc(data.missingEntity)}</b> РЅРµ РЅР°Р№РґРµРЅР°
         </div>`;
       return;
     }
@@ -926,7 +926,7 @@ class YandexBusCard extends YandexBusCardBase {
             <span data-yb-clock>${this._nowTime()}</span>
           </div>
         </div>
-        ${safePhLabel ? `<div class="yb-hero-label" title="Место остановки">${safePhLabel}</div>` : ''}
+        ${safePhLabel ? `<div class="yb-hero-label" title="РњРµСЃС‚Рѕ РѕСЃС‚Р°РЅРѕРІРєРё">${safePhLabel}</div>` : ''}
       </div>`;
 
     const rows = data.routes.map((r) => this._routeRow(r));
@@ -934,7 +934,7 @@ class YandexBusCard extends YandexBusCardBase {
     const listHtml = `
       <div class="yb-list ${maxHeight ? 'scrollable' : ''}" style="${maxHeight ? '--yb-max-height:' + maxHeight + ';' : ''}">
         ${data.routes.length === 0
-          ? '<div class="yb-empty">Нет активных маршрутов</div>'
+          ? '<div class="yb-empty">РќРµС‚ Р°РєС‚РёРІРЅС‹С… РјР°СЂС€СЂСѓС‚РѕРІ</div>'
           : rows.join('')}
       </div>`;
 
@@ -963,8 +963,8 @@ class YandexBusCard extends YandexBusCardBase {
 }
 
 // ---------------------------------------------------------------------------
-// Карточка 2: yandex-bus-pylon-card — лёгкое табло в стиле стелы.
-// Подстраивается под светлую тему: используем тёмный текст на светлых акцентах.
+// РљР°СЂС‚РѕС‡РєР° 2: yandex-bus-pylon-card вЂ” Р»С‘РіРєРѕРµ С‚Р°Р±Р»Рѕ РІ СЃС‚РёР»Рµ СЃС‚РµР»С‹.
+// РџРѕРґСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РїРѕРґ СЃРІРµС‚Р»СѓСЋ С‚РµРјСѓ: РёСЃРїРѕР»СЊР·СѓРµРј С‚С‘РјРЅС‹Р№ С‚РµРєСЃС‚ РЅР° СЃРІРµС‚Р»С‹С… Р°РєС†РµРЅС‚Р°С….
 // ---------------------------------------------------------------------------
 class YandexBusPylonCard extends YandexBusCardBase {
   _ownStyles() {
@@ -1012,14 +1012,14 @@ class YandexBusPylonCard extends YandexBusCardBase {
       this._inner.innerHTML = `
         <div style="padding:22px; text-align:center; color:var(--secondary-text-color,#64748b); font-family:var(--primary-font-family,sans-serif);">
           <ha-icon icon="mdi:bus-stop" style="--mdc-icon-size:34px; color:var(--primary-color,#3b82f6);"></ha-icon>
-          <div style="font-size:14px; font-weight:700; margin-top:6px;">Остановка не выбрана</div>
+          <div style="font-size:14px; font-weight:700; margin-top:6px;">РћСЃС‚Р°РЅРѕРІРєР° РЅРµ РІС‹Р±СЂР°РЅР°</div>
         </div>`;
       return;
     }
     if (data.missingEntity) {
       this._inner.innerHTML = `
         <div style="padding:16px; color:var(--error-color,#ef4444); font-family:var(--primary-font-family,sans-serif);">
-          Сущность <b>${esc(data.missingEntity)}</b> не найдена
+          РЎСѓС‰РЅРѕСЃС‚СЊ <b>${esc(data.missingEntity)}</b> РЅРµ РЅР°Р№РґРµРЅР°
         </div>`;
       return;
     }
@@ -1044,7 +1044,7 @@ class YandexBusPylonCard extends YandexBusCardBase {
     const listHtml = `
       <div class="yb-list ${maxHeight ? 'scrollable' : ''}" style="${maxHeight ? '--yb-max-height:' + maxHeight + ';' : ''}">
         ${data.routes.length === 0
-          ? '<div class="yb-empty">Нет активных маршрутов</div>'
+          ? '<div class="yb-empty">РќРµС‚ Р°РєС‚РёРІРЅС‹С… РјР°СЂС€СЂСѓС‚РѕРІ</div>'
           : rows.join('')}
       </div>`;
 
@@ -1069,7 +1069,7 @@ class YandexBusPylonCard extends YandexBusCardBase {
 }
 
 // ---------------------------------------------------------------------------
-// Регистрация
+// Р РµРіРёСЃС‚СЂР°С†РёСЏ
 // ---------------------------------------------------------------------------
 if (!customElements.get('yandex-bus-card-editor')) {
   customElements.define('yandex-bus-card-editor', YandexBusBaseEditor);
@@ -1085,14 +1085,14 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'yandex-bus-card')) {
   window.customCards.push({
     type: 'yandex-bus-card',
-    name: 'Яндекс Автобусы (Стекло)',
-    description: 'Минималистичное табло остановки, подстраивается под тему Home Assistant',
+    name: 'РЇРЅРґРµРєСЃ РђРІС‚РѕР±СѓСЃС‹ (РЎС‚РµРєР»Рѕ)',
+    description: 'РњРёРЅРёРјР°Р»РёСЃС‚РёС‡РЅРѕРµ С‚Р°Р±Р»Рѕ РѕСЃС‚Р°РЅРѕРІРєРё, РїРѕРґСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РїРѕРґ С‚РµРјСѓ Home Assistant',
   });
 }
 if (!window.customCards.some((c) => c.type === 'yandex-bus-pylon-card')) {
   window.customCards.push({
     type: 'yandex-bus-pylon-card',
-    name: 'Яндекс Автобусы (Стела)',
-    description: 'Лёгкое табло остановки, подстраивается под светлую тему',
+    name: 'РЇРЅРґРµРєСЃ РђРІС‚РѕР±СѓСЃС‹ (РЎС‚РµР»Р°)',
+    description: 'Р›С‘РіРєРѕРµ С‚Р°Р±Р»Рѕ РѕСЃС‚Р°РЅРѕРІРєРё, РїРѕРґСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РїРѕРґ СЃРІРµС‚Р»СѓСЋ С‚РµРјСѓ',
   });
 }
