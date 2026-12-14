@@ -578,7 +578,7 @@ class YandexBusCardBase extends HTMLElement {
       ? `https://yandex.ru/maps/20/${citySlug}/?masstransit%5BstopId%5D=stop__${stopId}&l=masstransit`
       : '';
 
-return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stopName, citySlug) };
+return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._placePhoto(stopName, citySlug) };
   }
 
   _cardWidth() {
@@ -788,11 +788,14 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
     const color = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
 
     // Ссылка на маршрут на Яндекс.Картах (из данных маршрута или по умолчанию).
-    const rawMapUrl = route.map_url
-      || `https://yandex.ru/maps/20/arkhangelsk/?text=автобус%20${encodeURIComponent(route.route)}&l=masstransit`;
-    const routeUrl = (rawMapUrl.startsWith('https://') || rawMapUrl.startsWith('http://'))
-      ? esc(rawMapUrl)
-      : 'https://yandex.ru/maps/20/arkhangelsk/?l=masstransit';
+	const citySlug = stopCtx?.citySlug || '';
+	const fallbackMapUrl = citySlug
+	  ? `https://yandex.ru/maps/20/${citySlug}/?text=транспорт%20${encodeURIComponent(route.route)}&l=masstransit`
+	  : '';
+	const rawMapUrl = route.map_url || fallbackMapUrl;
+	const routeUrl = rawMapUrl.startsWith('https://') || rawMapUrl.startsWith('http://')
+	  ? esc(rawMapUrl)
+	  : '';
 
     // Фото-шапка: своё фото из конфига, либо градиент-заглушка с названием остановки.
     const ctx = stopCtx || {};
@@ -1104,14 +1107,14 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'yandex-bus-card')) {
   window.customCards.push({
     type: 'yandex-bus-card',
-    name: 'Яндекс Автобусы (Стекло)',
+    name: 'Яндекс Транспорт (Стекло)',
     description: 'Минималистичное табло остановки, подстраивается под тему Home Assistant',
   });
 }
 if (!window.customCards.some((c) => c.type === 'yandex-bus-pylon-card')) {
   window.customCards.push({
     type: 'yandex-bus-pylon-card',
-    name: 'Яндекс Автобусы (Стела)',
+    name: 'Яндекс Транспорт (Стела)',
     description: 'Лёгкое табло остановки, подстраивается под светлую тему',
   });
 }
