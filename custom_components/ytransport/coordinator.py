@@ -122,6 +122,10 @@ def parse_yandex_stop_html(
                 continue
 
             line_id = str(transport.get("lineId", ""))
+            transport_type = (
+                transport.get("type")
+                or next(iter(transport.get("Types", [])), "bus")
+            )
             times = []
 
             first_stop = None
@@ -161,7 +165,7 @@ def parse_yandex_stop_html(
             next_time = times[0] if times else departure_time or ""
 
             route_data = {
-                "route": name,
+                "route": name, "transport_type": transport_type,
                 "next": next_time,
                 "times": times[:5],
                 "line_id": line_id,
