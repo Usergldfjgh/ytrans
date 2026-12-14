@@ -74,10 +74,17 @@ class YandexBusRouteSensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = (
             f"ytransport_{coordinator.city_slug}_{coordinator.stop_id}_route_{self.route}"
         )
-        self._attr_name = f"{name} — {self.route}"
+        transport_names = {
+            "bus": "Автобус",
+            "tram": "Трамвай",
+            "trolleybus": "Троллейбус",
+        }
         transport_type = (
             (coordinator.data or {}).get("routes_dict", {}).get(self.route, {}).get("transport_type", "bus")
         )
+        transport_name = transport_names.get(transport_type, "Транспорт")
+
+        self._attr_name = f"{name} — {transport_name} {self.route}"
         self._attr_icon = {
             "bus": "mdi:bus",
             "tram": "mdi:tram",
