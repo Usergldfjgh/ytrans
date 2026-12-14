@@ -603,15 +603,21 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
   // ---- Инвариантная разметка строки маршрута ----
   _routeRow(route) {
     const routeName = esc(route.route);
-	    const transportType = String(route.transport_type || 'bus').toLowerCase();
+    const transportType = String(route.transport_type || 'bus').toLowerCase();
+
     const transportNames = {
       bus: 'Автобус',
+      minibus: 'Маршрутка',
       tram: 'Трамвай',
+      tramway: 'Трамвай',
       trolleybus: 'Троллейбус',
     };
+
     const transportIcons = {
       bus: 'mdi:bus',
+      minibus: 'mdi:van-passenger',
       tram: 'mdi:tram',
+      tramway: 'mdi:tram',
       trolleybus: 'mdi:bus',
     };
     const transportLabel = transportNames[transportType] || 'Транспорт';

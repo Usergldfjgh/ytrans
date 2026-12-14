@@ -33,6 +33,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._discovered_city_slug: str = DEFAULT_CITY_SLUG
         self._discovered_stop_name: str = ""
         self._available_routes: list[str] = []
+        self._coordinator = None
 
     async def async_step_user(self, user_input=None):
         """Шаг 1: Пользователь вводит ссылку на остановку или её ID."""
@@ -63,6 +64,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     DEFAULT_SCAN_INTERVAL,
                     city_slug,
                 )
+                self._coordinator = coordinator
 
                 fetch_ok = False
                 try:
@@ -156,14 +158,34 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     def _routes_schema(self) -> vol.Schema:
+        routes_dict = (
+            self._coordinator.data.get("routes_dict", {})
+            if getattr(self, "_coordinator", None) and self._coordinator.data
+            else {}
+        )
+
+        transport_names = {
+            "bus": "Автобус",
+            "minibus": "Маршрутка",
+            "tram": "Трамвай",
+            "tramway": "Трамвай",
+            "trolleybus": "Троллейбус",
+        }
+
+        options = {}
+        for route in self._available_routes:
+            transport_type = str(
+                routes_dict.get(route, {}).get("transport_type", "bus")
+            ).lower()
+            transport_name = transport_names.get(transport_type, "Транспорт")
+            options[route] = f"{transport_name} №{route}"
+
         return vol.Schema(
             {
                 vol.Optional(
                     CONF_TRACKED_ROUTES,
                     default=self._available_routes,
-                ): cv.multi_select(
-                    {r: f"Автобус №{r}" for r in self._available_routes}
-                ),
+                ): cv.multi_select(options),
             }
         )
 
