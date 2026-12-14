@@ -516,7 +516,7 @@ class YandexBusCardBase extends HTMLElement {
   }
 
   // Определяем URL фото-заглушки и подпись места.
-  _placePhoto(stopName) {
+  _placePhoto(stopName, citySlug) {
     const config = this._config || {};
     const distOverride = config.district_override || '';
     // Своё фото из конфига — приоритет.
@@ -527,8 +527,13 @@ class YandexBusCardBase extends HTMLElement {
     if (window.ybPlacePhotoUrl) {
       const url = window.ybPlacePhotoUrl(stopName, distOverride);
       const m = window.ybMatchDistrict(distOverride || stopName);
-      const label = (m && m.label) || 'Архангельск';
-      return { url, label, custom: false };
+
+	const label = (m && m.label) || '';
+	return {
+	  url: citySlug && citySlug !== 'arkhangelsk' ? '' : url,
+	  label,
+	  custom: false,
+	};
     }
     return { url: '', label: '', custom: false };
   }
@@ -548,6 +553,7 @@ class YandexBusCardBase extends HTMLElement {
     const attrs = stateObj.attributes || {};
     const stopName = config.title || attrs.stop_name || attrs.friendly_name || 'Остановка';
     const stopId = attrs.stop_id || '';
+	const citySlug = attrs.city_slug || '';
 
     let routes = Array.isArray(attrs.routes) ? [...attrs.routes] : [];
     let selected = config.selected_buses || [];
@@ -568,11 +574,11 @@ class YandexBusCardBase extends HTMLElement {
       }
     });
 
-    const mapStopUrl = stopId
-      ? `https://yandex.ru/maps/20/arkhangelsk/?masstransit%5BstopId%5D=stop__${stopId}&l=masstransit`
-      : 'https://yandex.ru/maps/20/arkhangelsk/?l=masstransit';
+    const mapStopUrl = stopId && citySlug
+      ? `https://yandex.ru/maps/20/${citySlug}/?masstransit%5BstopId%5D=stop__${stopId}&l=masstransit`
+      : '';
 
-return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stopName) };
+return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stopName, citySlug) };
   }
 
   _cardWidth() {
@@ -597,6 +603,19 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
   // ---- Инвариантная разметка строки маршрута ----
   _routeRow(route) {
     const routeName = esc(route.route);
+	    const transportType = String(route.transport_type || 'bus').toLowerCase();
+    const transportNames = {
+      bus: 'Автобус',
+      tram: 'Трамвай',
+      trolleybus: 'Троллейбус',
+    };
+    const transportIcons = {
+      bus: 'mdi:bus',
+      tram: 'mdi:tram',
+      trolleybus: 'mdi:bus',
+    };
+    const transportLabel = transportNames[transportType] || 'Транспорт';
+    const transportIcon = transportIcons[transportType] || 'mdi:bus';
     const outerColor = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
     const nextTime = route.next || (Array.isArray(route.times) && route.times[0]) || '--:--';
     const minsLeft = ybMinutesUntil(nextTime);
@@ -617,7 +636,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
         <div class="yb-dot start"></div>
         <div class="yb-dot end"></div>
         <div class="yb-bus" style="left:${progress}%; --yb-accent:${outerColor}; --yb-accent-shadow:${outerColor}55;">
-          <ha-icon icon="mdi:bus"></ha-icon>
+          <ha-icon icon="${transportIcon}"></ha-icon>
         </div>
       </div>`;
 
@@ -626,7 +645,7 @@ return { stopName, stopId, routes, mapStopUrl, placePhoto: this._placePhoto(stop
         <div ${numHtml}</div>
         <div class="yb-route-body">
           <div class="yb-route-meta">
-            <span class="yb-route-label">Автобус №${routeName}</span>
+            <span class="yb-route-label">${transportLabel} №${routeName}</span>
             <span class="yb-route-time ${status.far ? 'far' : ''}">${statusTime}</span>
           </div>
           ${status.far
