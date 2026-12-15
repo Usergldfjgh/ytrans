@@ -66,6 +66,7 @@ def parse_yandex_stop_html(
     html: str,
     default_name: str,
     city_slug: str = DEFAULT_CITY_SLUG,
+#    stop_id_prefix: str = "stop__",
 ) -> dict:
     """Parse public transport data from Yandex Maps HTML."""
     parsed_name = default_name
@@ -227,6 +228,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
         stop_name: str,
         scan_interval: int,
         city_slug: str = DEFAULT_CITY_SLUG,
+        stop_id_prefix: str = "stop__",
     ) -> None:
         super().__init__(
             hass,
@@ -235,6 +237,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
             update_interval=timedelta(seconds=scan_interval),
         )
         self.stop_id = extract_stop_id(stop_id)
+        self.stop_id_prefix = stop_id_prefix
         self.city_slug = city_slug
         self.stop_name = stop_name
         self.session = async_get_clientsession(hass)
@@ -244,7 +247,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
     async def _async_update_data(self) -> dict:
         url = (
             f"https://yandex.ru/maps/20/{self.city_slug}/"
-            f"stops/stop__{self.stop_id}/?l=masstransit"
+            f"stops/{self.stop_id_prefix}{self.stop_id}/?l=masstransit"
         )
 
         last_err: Exception | None = None

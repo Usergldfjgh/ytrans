@@ -30,6 +30,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._discovered_stop_id: str = ""
+        self._discovered_stop_id_prefix: str = "stop__"
         self._discovered_city_slug: str = DEFAULT_CITY_SLUG
         self._discovered_stop_name: str = ""
         self._available_routes: list[str] = []
@@ -43,6 +44,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             raw_input = str(user_input.get(CONF_STOP_ID, "")).strip()
             stop_id = extract_stop_id(raw_input)
+            stop_id_prefix = "stop__" if "/stops/stop__" in raw_input else ""
             city_slug = extract_city_slug(raw_input)
 
             if not stop_id:
@@ -63,6 +65,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     manual_name,
                     DEFAULT_SCAN_INTERVAL,
                     city_slug,
+                    stop_id_prefix,
                 )
                 self._coordinator = coordinator
 
@@ -74,6 +77,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     fetch_ok = False
 
                 self._discovered_stop_id = stop_id
+                self._discovered_stop_id_prefix = stop_id_prefix
                 self._discovered_city_slug = city_slug
                 self._discovered_stop_name = (
                     coordinator.data.get("stop_name") if coordinator.data else manual_name
@@ -105,6 +109,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data={
                         CONF_CITY_SLUG: self._discovered_city_slug,
                         CONF_STOP_ID: self._discovered_stop_id,
+                        "stop_id_prefix": self._discovered_stop_id_prefix,
                         CONF_STOP_NAME: self._discovered_stop_name,
                         CONF_TRACKED_ROUTES: [],
                         CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
@@ -146,6 +151,7 @@ class YandexBusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data={
                     CONF_CITY_SLUG: self._discovered_city_slug,
                     CONF_STOP_ID: self._discovered_stop_id,
+                    "stop_id_prefix": self._discovered_stop_id_prefix,
                     CONF_STOP_NAME: self._discovered_stop_name,
                     CONF_TRACKED_ROUTES: selected,
                     CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,

@@ -44,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         stop_name,
         interval_sec,
         city_slug,
+        entry.data.get("stop_id_prefix", "stop__"),
     )
     await coordinator.async_config_entry_first_refresh()
 
