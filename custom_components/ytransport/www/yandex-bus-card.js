@@ -684,7 +684,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	});
     const statusTime = esc(status.time);
     const statusNote = esc(status.note);
-    const noBoarding = route.no_boarding === true;
+    const noBoarding = route.no_boarding === true || route.no_boarding === 'true';
     // Визуальный прогресс автобуса по пути к остановке.
     let progress = 92 - (minsLeft * 4.2);
     progress = Math.max(14, Math.min(88, progress));
