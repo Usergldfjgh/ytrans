@@ -677,7 +677,12 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	  || '--:--';
     const minsLeft = ybMinutesUntil(nextTime);
     const status = ybRouteStatus(route, minsLeft, nextTime);
-    const statusTime = esc(status.time);
+	console.log('YTransport interval debug:', {
+	  route: route.route,
+	  nextTime,
+	  statusTime: status.time,
+	});
+    const statusTime = esc(`${nextTime} → ${status.time}`);
     const statusNote = esc(status.note);
     // Визуальный прогресс автобуса по пути к остановке.
     let progress = 92 - (minsLeft * 4.2);
