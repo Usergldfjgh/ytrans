@@ -81,9 +81,10 @@ function ybPluralize(count, one, few, many) {
 // Статус маршрута по времени прибытия.
 function ybRouteStatus(r, minsLeft, nextTime) {
   const value = String(nextTime ?? '').trim();
+  const isUnknownTime = !value || value === '--:--';
 
   // Интервальное расписание, например "Каждые 20 мин".
-  if (value && value !== '--:--' && !/^\d{1,2}:\d{2}$/.test(value)) {
+  if (!isUnknownTime && !/^\d{1,2}:\d{2}$/.test(value)) {
     return {
       far: false,
 	  time: `Каждые ${value.replace(/\s+/g, ' ').trim()}`,
