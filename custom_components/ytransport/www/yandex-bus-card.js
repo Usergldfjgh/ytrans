@@ -709,8 +709,9 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
         <div class="yb-route-body">
           <div class="yb-route-meta">
             <span class="yb-route-label">${transportLabel} №${routeName}</span>
-            <span class="yb-route-time ${status.far ? 'far' : ''}">${noBoarding ? 'Нет посадки' : statusTime}</span>
+            <span class="yb-route-time ${status.far ? 'far' : ''}">${statusTime}</span>
           </div>
+		  ${noBoarding ? '<div class="yb-note">Нет посадки</div>' : ''}
           ${status.far
             ? `<div class="yb-note"><ha-icon icon="mdi:moon-waning-crescent"></ha-icon><span>${statusNote}</span></div>`
             : trackHtml}
