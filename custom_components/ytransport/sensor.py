@@ -57,6 +57,7 @@ class YandexBusMainSensor(CoordinatorEntity, SensorEntity):
             return {}
         return {
             "city_slug": self.coordinator.city_slug,
+            "city_region_id": self.coordinator.city_region_id,
             "stop_id": self.coordinator.stop_id,
             "stop_name": self.coordinator.data.get("stop_name"),
             "routes": self.coordinator.data.get("routes", []),

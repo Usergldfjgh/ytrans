@@ -241,6 +241,7 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
         self.stop_id = extract_stop_id(stop_id)
         self.stop_id_prefix = stop_id_prefix
         self.city_slug = city_slug
+        self.city_region_id = None
         self.stop_name = stop_name
         self.session = async_get_clientsession(hass)
         self._last_good: dict | None = None
@@ -258,11 +259,20 @@ class YandexBusCoordinator(DataUpdateCoordinator):  # pragma: no cover
             try:
                 async with asyncio.timeout(12):
                     response = await self.session.get(url, headers=HEADERS)
+                    _LOGGER.warning("YANDEX FINAL URL: %s", response.url)
                     if response.status != 200:
                         raise UpdateFailed(
                             f"Yandex Maps HTTP error: {response.status}"
                         )
                     html = await response.text()
+                    canonical = re.search(
+                        r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']https://yandex\.ru/maps/(\d+)/',
+                        html,
+                    )
+
+                    if canonical:
+                        self.city_region_id = canonical.group(1)
+
 
             except Exception as err:  # noqa: BLE001
                 last_err = err

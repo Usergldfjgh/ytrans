@@ -83,7 +83,7 @@ function ybRouteStatus(r, minsLeft, nextTime) {
   const value = String(nextTime ?? '').trim();
 
   // Интервальное расписание, например "Каждые 20 мин".
-  if (value && !/^\d{1,2}:\d{2}$/.test(value)) {
+  if (value && value !== '--:--' && !/^\d{1,2}:\d{2}$/.test(value)) {
     return {
       far: false,
 	  time: `Каждые ${value.replace(/\s+/g, ' ').trim()}`,
@@ -602,6 +602,7 @@ class YandexBusCardBase extends HTMLElement {
     const stopName = config.title || attrs.stop_name || attrs.friendly_name || 'Остановка';
     const stopId = attrs.stop_id || '';
 	const citySlug = attrs.city_slug || '';
+  const cityRegionId = attrs.city_region_id || '20';
 
     let routes = Array.isArray(attrs.routes) ? [...attrs.routes] : [];
     let selected = config.selected_buses || [];
@@ -623,10 +624,10 @@ class YandexBusCardBase extends HTMLElement {
     });
 
     const mapStopUrl = stopId && citySlug
-      ? `https://yandex.ru/maps/20/${citySlug}/?masstransit%5BstopId%5D=stop__${stopId}&l=masstransit`
+      ? `https://yandex.ru/maps/${cityRegionId}/${citySlug}/?masstransit%5BstopId%5D=stop__${stopId}&l=masstransit`
       : '';
 
-return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._placePhoto(stopName, citySlug) };
+return { stopName, stopId, citySlug, cityRegionId, routes, mapStopUrl, placePhoto: this._placePhoto(stopName, citySlug) };
   }
 
   _cardWidth() {
@@ -851,15 +852,18 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
     const times = Array.isArray(route.times) ? route.times : [];
     const color = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
 
-    // Ссылка на маршрут на Яндекс.Картах (из данных маршрута или по умолчанию).
-	const citySlug = stopCtx?.citySlug || '';
-	const fallbackMapUrl = citySlug
-	  ? `https://yandex.ru/maps/20/${citySlug}/?text=транспорт%20${encodeURIComponent(route.route)}&l=masstransit`
-	  : '';
-	const rawMapUrl = route.map_url || fallbackMapUrl;
-	const routeUrl = rawMapUrl.startsWith('https://') || rawMapUrl.startsWith('http://')
-	  ? esc(rawMapUrl)
-	  : '';
+// Ссылка на маршрут на Яндекс.Картах (из данных маршрута или по умолчанию).
+const citySlug = stopCtx?.citySlug || '';
+const cityRegionId = stopCtx?.cityRegionId || '20';
+
+const fallbackMapUrl = citySlug
+  ? `https://yandex.ru/maps/${cityRegionId}/${citySlug}/?text=транспорт%20${encodeURIComponent(route.route)}&l=masstransit`
+  : '';
+
+const rawMapUrl = route.map_url || fallbackMapUrl;
+const routeUrl = rawMapUrl.startsWith('https://') || rawMapUrl.startsWith('http://')
+  ? esc(rawMapUrl)
+  : '';
 
     // Фото-шапка: своё фото из конфига, либо градиент-заглушка с названием остановки.
     const ctx = stopCtx || {};
