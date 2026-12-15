@@ -671,7 +671,10 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
     const transportLabel = transportNames[transportType] || 'Транспорт';
     const transportIcon = transportIcons[transportType] || 'mdi:bus';
     const outerColor = safeColor(this._routeColors[String(route.route)] || '#4f9cf9');
-    const nextTime = route.next || (Array.isArray(route.times) && route.times[0]) || '--:--';
+    const nextTime = route.next
+	  || (Array.isArray(route.next_times) && route.next_times[0])
+	  || (Array.isArray(route.times) && route.times[0])
+	  || '--:--';
     const minsLeft = ybMinutesUntil(nextTime);
     const status = ybRouteStatus(route, minsLeft, nextTime);
     const statusTime = esc(status.time);
@@ -877,7 +880,10 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	  trolleybus: 'троллейбус',
 	};
 	const transportName = transportNames[String(route.transport_type || 'bus').toLowerCase()] || 'транспорт';
-    let minsLeft = 0;
+    const transportPronoun = String(route.transport_type || 'bus').toLowerCase() === 'minibus'
+	  ? 'неё'
+	  : 'него';
+	let minsLeft = 0;
     if (nextTime && String(nextTime).includes(':')) {
       const [h, m] = String(nextTime).split(':').map(Number);
       const now = new Date();
@@ -919,7 +925,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
         </div>
         <div class="yb-dlg-eta">
           ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ближайший ${transportName}</span>` : ''}
-          ${stopsText ? `<span class="yb-dlg-eta-item">до него ~<b>${esc(stopsText)}</b></span>` : ''}
+          ${stopsText ? `<span class="yb-dlg-eta-item">до ${transportPronoun} ~<b>${esc(stopsText)}</b></span>` : ''}
         </div>
         ${dep ? `<div class="yb-dlg-sub-line">Первый рейс маршрута: <b>${esc(dep)}</b></div>` : ''}
         ${timesHtml ? `<div class="yb-dlg-times"><div class="yb-dlg-times-label">Ближайшие отправления</div><div class="yb-dlg-times-chips">${timesHtml}</div></div>` : ''}
