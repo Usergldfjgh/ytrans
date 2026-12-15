@@ -86,7 +86,7 @@ function ybRouteStatus(r, minsLeft, nextTime) {
   if (value && !/^\d{1,2}:\d{2}$/.test(value)) {
     return {
       far: false,
-      time: value,
+	  time: `Каждые ${value.replace(/\s+/g, ' ').trim()}`,
       note: 'Интервал движения',
       stopsText: '',
     };
@@ -880,9 +880,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	  trolleybus: 'троллейбус',
 	};
 	const transportName = transportNames[String(route.transport_type || 'bus').toLowerCase()] || 'транспорт';
-    const transportPronoun = String(route.transport_type || 'bus').toLowerCase() === 'minibus'
-	  ? 'неё'
-	  : 'него';
+	const transportPronoun = transportName === 'маршрутка' ? 'неё' : 'него';
 	let minsLeft = 0;
     if (nextTime && String(nextTime).includes(':')) {
       const [h, m] = String(nextTime).split(':').map(Number);
