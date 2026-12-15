@@ -41,14 +41,28 @@ function safeCssUrl(url) {
   return '';
 }
 
+
 // Минут до ближайшего времени "HH:MM" (с учётом перехода через полночь).
 function ybMinutesUntil(timeStr) {
-  if (!timeStr || !String(timeStr).includes(':')) return 0;
-  const [h, m] = String(timeStr).split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  const value = String(timeStr ?? '').trim();
+
+  if (!/^\d{1,2}:\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const [h, m] = value.split(':').map(Number);
+
+  if (h > 23 || m > 59) {
+    return null;
+  }
+
   const now = new Date();
   let diff = (h * 60 + m) - (now.getHours() * 60 + now.getMinutes());
-  if (diff < 0) diff += 1440;
+
+  if (diff < 0) {
+    diff += 1440;
+  }
+
   return diff;
 }
 
@@ -56,42 +70,76 @@ function ybMinutesUntil(timeStr) {
 function ybPluralize(count, one, few, many) {
   const n = Math.abs(count) % 100;
   const n1 = n % 10;
+
   if (n > 10 && n < 20) return many;
   if (n1 === 1) return one;
   if (n1 >= 2 && n1 <= 4) return few;
+
   return many;
 }
 
 // Статус маршрута по времени прибытия.
 function ybRouteStatus(r, minsLeft, nextTime) {
+  const value = String(nextTime ?? '').trim();
+
+  // Интервальное расписание, например "Каждые 20 мин".
+  if (value && !/^\d{1,2}:\d{2}$/.test(value)) {
+    return {
+      far: false,
+      time: value,
+      note: 'Интервал движения',
+      stopsText: '',
+    };
+  }
+
+  // Нет достоверного времени.
+  if (minsLeft === null || minsLeft === undefined) {
+    return {
+      far: false,
+      time: '--:--',
+      note: 'Время неизвестно',
+      stopsText: '',
+    };
+  }
+
+  // До отправления осталось 45 минут или больше.
   if (minsLeft >= 45) {
-    const isMorning = Number.isInteger(nextTime) || String(nextTime).includes(':');
-    let label = 'Первый рейс';
-    if (nextTime && String(nextTime).includes(':')) {
-      const h = parseInt(String(nextTime).split(':')[0], 10);
-      label = (h >= 4 && h <= 11) ? 'Первый рейс' : 'Следующий рейс';
-    }
-    if (!isMorning) label = 'Следующий рейс';
+    const h = parseInt(value.split(':')[0], 10);
+    const label = (h >= 4 && h <= 11)
+      ? 'Первый рейс'
+      : 'Следующий рейс';
+
     return {
       far: true,
-      time: nextTime,
+      time: value,
       note: label,
       stopsText: label,
     };
   }
 
-  // Оценка числа остановок до автобуса по времени прибытия
-  // (Яндекс не отдаёт реальное число остановок в закрытых данных).
-  let stops = minsLeft <= 1 ? 1 : Math.max(1, Math.round(minsLeft / 2.5));
+  // Оценка числа остановок до транспорта.
+  let stops = minsLeft <= 1
+    ? 1
+    : Math.max(1, Math.round(minsLeft / 2.5));
+
   stops = Number.isFinite(stops) ? stops : 1;
+
+  const stopsLabel = `${stops} ${ybPluralize(
+    stops,
+    'остановка',
+    'остановки',
+    'остановок'
+  )}`;
 
   return {
     far: false,
     time: minsLeft <= 0 ? 'сейчас' : `${minsLeft} мин`,
-    note: `${stops} ${ybPluralize(stops, 'остановка', 'остановки', 'остановок')}`,
-    stopsText: `${stops} ${ybPluralize(stops, 'остановка', 'остановки', 'остановок')}`,
+    note: stopsLabel,
+    stopsText: stopsLabel,
   };
 }
+
+
 
 // Мягкая палитра акцентов, читаемая и на тёмном, и на светлом фоне.
 const YB_ROUTE_COLORS = [
