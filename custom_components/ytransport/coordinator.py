@@ -146,6 +146,13 @@ def parse_yandex_stop_html(
 
                 schedule = thread.get("BriefSchedule", {}) or {}
 
+                _LOGGER.warning(
+                    "YTransport: route %s, thread fields: %s, BriefSchedule: %s",
+                    name,
+                    list(thread.keys()),
+                    schedule,
+                )
+
                 if not departure_time:
                     departure_time = schedule.get("departureTime")
                 if not thread_id:
