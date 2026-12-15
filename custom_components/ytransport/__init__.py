@@ -105,13 +105,13 @@ async def async_register_card_resources(hass: HomeAssistant) -> None:
         _LOGGER.warning("Не удалось зарегистрировать статический путь %s: %s", url_base, err)
 
     # 2. Регистрация в frontend (add_extra_js_url)
-    try:
-        from homeassistant.components.frontend import add_extra_js_url
-
-        add_extra_js_url(hass, card_url)
-        _LOGGER.debug("Карточка добавлена во frontend через add_extra_js_url: %s", card_url)
-    except Exception as err:
-        _LOGGER.debug("Не удалось добавить карточку через add_extra_js_url: %s", err)
+#    try:
+#        from homeassistant.components.frontend import add_extra_js_url
+#
+#        add_extra_js_url(hass, card_url)
+#        _LOGGER.debug("Карточка добавлена во frontend через add_extra_js_url: %s", card_url)
+#    except Exception as err:
+#        _LOGGER.debug("Не удалось добавить карточку через add_extra_js_url: %s", err)
 
     # 3. Регистрация в ресурсах Lovelace (Settings -> Dashboards -> Resources)
     try:
