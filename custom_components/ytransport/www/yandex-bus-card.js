@@ -821,6 +821,14 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 
     // Сколько минут до ближайшего автобуса в этом маршруте (для нашей остановки).
     const nextTime = route.next || (Array.isArray(route.times) && route.times[0]) || '';
+	const transportNames = {
+	  bus: 'автобус',
+	  minibus: 'маршрутка',
+	  tram: 'трамвай',
+	  tramway: 'трамвай',
+	  trolleybus: 'троллейбус',
+	};
+	const transportName = transportNames[String(route.transport_type || 'bus').toLowerCase()] || 'транспорт';
     let minsLeft = 0;
     if (nextTime && String(nextTime).includes(':')) {
       const [h, m] = String(nextTime).split(':').map(Number);
@@ -862,7 +870,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
           </div>
         </div>
         <div class="yb-dlg-eta">
-          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ближайший автобус</span>` : ''}
+          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ближайший ${transportName}</span>` : ''}
           ${stopsText ? `<span class="yb-dlg-eta-item">до него ~<b>${esc(stopsText)}</b></span>` : ''}
         </div>
         ${dep ? `<div class="yb-dlg-sub-line">Первый рейс маршрута: <b>${esc(dep)}</b></div>` : ''}
