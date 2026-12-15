@@ -684,6 +684,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	});
     const statusTime = esc(status.time);
     const statusNote = esc(status.note);
+    const noBoarding = route.no_boarding === true;
     // Визуальный прогресс автобуса по пути к остановке.
     let progress = 92 - (minsLeft * 4.2);
     progress = Math.max(14, Math.min(88, progress));
@@ -708,7 +709,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
         <div class="yb-route-body">
           <div class="yb-route-meta">
             <span class="yb-route-label">${transportLabel} №${routeName}</span>
-            <span class="yb-route-time ${status.far ? 'far' : ''}">${statusTime}</span>
+            <span class="yb-route-time ${status.far ? 'far' : ''}">${noBoarding ? 'Нет посадки' : statusTime}</span>
           </div>
           ${status.far
             ? `<div class="yb-note"><ha-icon icon="mdi:moon-waning-crescent"></ha-icon><span>${statusNote}</span></div>`

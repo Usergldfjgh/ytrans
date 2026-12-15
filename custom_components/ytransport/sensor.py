@@ -117,6 +117,7 @@ class YandexBusRouteSensor(CoordinatorEntity, SensorEntity):
         route_info = self.coordinator.data.get("routes_dict", {}).get(self.route, {})
         return {
             "route": self.route, "transport_type": route_info.get("transport_type", "bus"),
+            "no_boarding": route_info.get("no_boarding", False),
             "next_times": route_info.get("times", []),
             "map_url": route_info.get("map_url"),
             "stop_name": self.coordinator.data.get("stop_name"),

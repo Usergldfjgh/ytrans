@@ -110,14 +110,7 @@ def parse_yandex_stop_html(
 
     if transports:
         for transport in transports:
-            _LOGGER.warning(
-                "YTransport: transport fields: %s",
-                {
-                    key: value
-                    for key, value in transport.items()
-                    if not isinstance(value, (dict, list))
-                },
-            )            
+
             name = str(transport.get("name", "")).strip()
             if not name:
                 continue
@@ -146,6 +139,12 @@ def parse_yandex_stop_html(
                             last_stop = stop.get("name")
 
                 schedule = thread.get("BriefSchedule", {}) or {}
+
+#                _LOGGER.warning(
+#                    "YTransport: route %s, noBoarding=%s",
+#                    name,
+#                    thread.get("noBoarding"),
+#                 )
 
 #                _LOGGER.warning(
 #                    "YTransport: route %s, thread fields: %s, BriefSchedule: %s",
@@ -180,9 +179,12 @@ def parse_yandex_stop_html(
                 continue
 
             next_time = times[0] if times else departure_time or ""
+            threads = transport.get("threads", []) or []
+            no_boarding = bool(threads) and all(thread.get("noBoarding", False) for thread in threads)
 
             route_data = {
                 "route": name, "transport_type": transport_type,
+                "no_boarding": no_boarding,
                 "next": next_time,
                 "times": times[:5],
                 "line_id": line_id,
