@@ -146,18 +146,19 @@ def parse_yandex_stop_html(
 
                 schedule = thread.get("BriefSchedule", {}) or {}
 
-                _LOGGER.warning(
-                    "YTransport: route %s, thread fields: %s, BriefSchedule: %s",
-                    name,
-                    list(thread.keys()),
-                    schedule,
-                )
+#                _LOGGER.warning(
+#                    "YTransport: route %s, thread fields: %s, BriefSchedule: %s",
+#                    name,
+#                    list(thread.keys()),
+#                    schedule,
+#                )
 
                 if not departure_time:
                     departure_time = schedule.get("departureTime")
                 if not thread_id:
                     thread_id = thread.get("threadId")
 
+                # Обычное расписание с конкретным временем.
                 for event in schedule.get("Events", []):
                     time_val = (
                         event.get("Estimated", {}).get("text")
@@ -165,6 +166,14 @@ def parse_yandex_stop_html(
                     )
                     if time_val and time_val not in times:
                         times.append(time_val)
+
+                # Интервальное расписание, например "15 мин".
+                if not times:
+                    frequencies = schedule.get("Frequencies", []) or []
+                    for frequency in frequencies:
+                        interval = frequency.get("text")
+                        if interval and interval not in times:
+                            times.append(interval)
 
             if not times and not first_stop:
                 continue
