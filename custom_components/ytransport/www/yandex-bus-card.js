@@ -682,7 +682,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
 	  nextTime,
 	  statusTime: status.time,
 	});
-    const statusTime = esc(`${nextTime} → ${status.time}`);
+    const statusTime = esc(status.time);
     const statusNote = esc(status.note);
     // Визуальный прогресс автобуса по пути к остановке.
     let progress = 92 - (minsLeft * 4.2);
@@ -708,7 +708,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
         <div class="yb-route-body">
           <div class="yb-route-meta">
             <span class="yb-route-label">${transportLabel} №${routeName}</span>
-            <span class="yb-route-time ${status.far ? 'far' : ''}">ТЕСТ ${statusTime}</span>
+            <span class="yb-route-time ${status.far ? 'far' : ''}">${statusTime}</span>
           </div>
           ${status.far
             ? `<div class="yb-note"><ha-icon icon="mdi:moon-waning-crescent"></ha-icon><span>${statusNote}</span></div>`
@@ -927,7 +927,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
           </div>
         </div>
         <div class="yb-dlg-eta">
-          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ближайший ${transportName}</span>` : ''}
+          ${nextTime ? `<span class="yb-dlg-eta-item"><b>${esc(nextTime)}</b> — ${transportName === 'маршрутка' ? 'ближайшая' : 'ближайший'} ${transportName}</span>` : ''}
           ${stopsText ? `<span class="yb-dlg-eta-item">до ${transportPronoun} ~<b>${esc(stopsText)}</b></span>` : ''}
         </div>
         ${dep ? `<div class="yb-dlg-sub-line">Первый рейс маршрута: <b>${esc(dep)}</b></div>` : ''}
