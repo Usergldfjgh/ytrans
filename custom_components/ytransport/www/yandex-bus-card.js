@@ -878,7 +878,7 @@ return { stopName, stopId, citySlug, routes, mapStopUrl, placePhoto: this._place
       .join('');
 
     // Сколько минут до ближайшего автобуса в этом маршруте (для нашей остановки).
-    const nextTime = route.next || (Array.isArray(route.times) && route.times[0]) || '';
+    const nextTime = route.next || (Array.isArray(route.next_times) && route.next_times[0]) || (Array.isArray(route.times) && route.times[0]) || '';
 	const transportNames = {
 	  bus: 'автобус',
 	  minibus: 'маршрутка',
